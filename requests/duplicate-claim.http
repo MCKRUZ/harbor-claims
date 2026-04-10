@@ -1,0 +1,37 @@
+### Duplicate-claim merge — the Verify surface for spec 0016 (D-07).
+### Report the SAME loss twice. Today intake opens two claims (the bug 0016
+### fixes). After 0016: the second report merges into the first — one claim id,
+### never two. Run these top-to-bottom in the VS Code REST Client.
+
+@host = http://localhost:5080
+
+### 1) First notice of loss
+# @name first
+POST {{host}}/claims
+Content-Type: application/json
+
+{
+  "policyNumber": "HM-100234",
+  "lossDate": "2026-05-01",
+  "lossType": "Water",
+  "description": "Burst pipe, kitchen ceiling"
+}
+
+### 2) The SAME loss reported again (a second caller, same policy + date + type)
+# @name second
+POST {{host}}/claims
+Content-Type: application/json
+
+{
+  "policyNumber": "HM-100234",
+  "lossDate": "2026-05-01",
+  "lossType": "Water",
+  "description": "Water coming through the kitchen ceiling"
+}
+
+### 3) Confirm: after 0016 these two ids are EQUAL (one claim, merged).
+### Before 0016 they differ — two claims for one loss.
+GET {{host}}/claims/{{first.response.body.id}}
+
+###
+GET {{host}}/claims/{{second.response.body.id}}
