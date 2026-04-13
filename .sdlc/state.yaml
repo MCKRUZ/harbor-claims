@@ -1,6 +1,5 @@
-# SDLC State Machine — Initial State
-# This file is copied to .sdlc/state.yaml during project setup.
-# It tracks the current phase, completed gates, and artifact status.
+# SDLC State Machine
+# Tracks the current phase, completed gates, and artifact status.
 #
 # Phase ids are STRINGS and NON-sequential: 0,1,2,3,build,7,8,9,close.
 # The 4/5/6 gap is intentional — the batch Implementation/Quality/Testing phases
@@ -10,49 +9,49 @@
 version: "1.0"
 profile_id: "harbor-mutual"
 project_name: "Harbor Claims"
-created_at: "2026-07-17T19:03:09.174418+00:00"
-project_type: null  # Set during Phase 0: service | app | library | skill | cli
+created_at: "2026-04-01T09:00:00+00:00"
+project_type: "service"
 
-current_phase: "0"
-phase_name: "discovery"
+current_phase: "build"
+phase_name: "build"
 
 phases:
   "0":
     name: discovery
-    status: active
-    entered_at: "2026-07-17T19:03:09.174418+00:00"
-    completed_at: null
-    gate_results: {}
+    status: completed
+    entered_at: "2026-04-01T09:00:00+00:00"
+    completed_at: "2026-04-03T16:00:00+00:00"
+    gate_results: {passed: 6, failed: 0, manual: 1, signed_off_by: "Maya Chen"}
     artifacts: []
     artifact_checksums: {}
   "1":
     name: requirements
-    status: pending
-    entered_at: null
-    completed_at: null
-    gate_results: {}
+    status: completed
+    entered_at: "2026-04-03T16:00:00+00:00"
+    completed_at: "2026-04-06T16:00:00+00:00"
+    gate_results: {passed: 7, failed: 0, manual: 1, signed_off_by: "Maya Chen"}
     artifacts: []
     artifact_checksums: {}
   "2":
     name: design
-    status: pending
-    entered_at: null
-    completed_at: null
-    gate_results: {}
+    status: completed
+    entered_at: "2026-04-06T16:00:00+00:00"
+    completed_at: "2026-04-08T16:00:00+00:00"
+    gate_results: {passed: 8, failed: 0, manual: 2, signed_off_by: "Maya Chen"}
     artifacts: []
     artifact_checksums: {}
   "3":
     name: foundation
-    status: pending
-    entered_at: null
-    completed_at: null
-    gate_results: {}
+    status: completed
+    entered_at: "2026-04-08T16:00:00+00:00"
+    completed_at: "2026-04-10T17:00:00+00:00"
+    gate_results: {passed: 9, failed: 0, manual: 2, signed_off_by: "Rob Feld"}
     artifacts: []
     artifact_checksums: {}
   "build":
     name: build
-    status: pending
-    entered_at: null
+    status: active
+    entered_at: "2026-04-13T09:00:00+00:00"
     completed_at: null
     gate_results: {}
     artifacts: []
@@ -90,4 +89,8 @@ phases:
     artifacts: []
     artifact_checksums: {}
 
-history: []
+history:
+  - {from: "0", to: "1", at: "2026-04-03T16:00:00+00:00", gate_results: {passed: 6, failed: 0, manual: 1, signed_off_by: "Maya Chen"}}
+  - {from: "1", to: "2", at: "2026-04-06T16:00:00+00:00", gate_results: {passed: 7, failed: 0, manual: 1, signed_off_by: "Maya Chen"}}
+  - {from: "2", to: "3", at: "2026-04-08T16:00:00+00:00", gate_results: {passed: 8, failed: 0, manual: 2, signed_off_by: "Maya Chen"}}
+  - {from: "3", to: "build", at: "2026-04-10T17:00:00+00:00", gate_results: {passed: 9, failed: 0, manual: 2, signed_off_by: "Rob Feld"}}
