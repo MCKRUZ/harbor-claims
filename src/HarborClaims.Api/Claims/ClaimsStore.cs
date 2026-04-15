@@ -15,6 +15,4 @@ public sealed class ClaimsStore
     }
 
     public Claim? Get(Guid id) => _claims.TryGetValue(id, out var claim) ? claim : null;
-
-    public IReadOnlyCollection<Claim> All => _claims.Values.ToArray();
 }

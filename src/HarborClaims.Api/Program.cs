@@ -20,6 +20,9 @@ claims.MapPost("/", (FnolReport report, ClaimsService service) =>
 claims.MapGet("/{id:guid}", (Guid id, ClaimsStore store) =>
     store.Get(id) is { } claim ? Results.Ok(claim) : Results.NotFound());
 
+// Liveness probe — the dev deploy smoke-checks this after promoting the artifact.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
 app.Run();
 
 // Exposed so the integration tests can spin the app up with WebApplicationFactory.

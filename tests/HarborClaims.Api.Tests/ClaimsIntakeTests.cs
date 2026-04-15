@@ -38,4 +38,24 @@ public class ClaimsIntakeTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(created.Id, fetched!.Id);
     }
+
+    [Fact]
+    public async Task FetchById_UnknownClaim_Returns404()
+    {
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync($"/claims/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Health_ReturnsOk()
+    {
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
 }
