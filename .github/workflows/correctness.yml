@@ -24,7 +24,7 @@ name: Correctness Review
 # `accepted-risk:correctness` label.
 #
 # Fail-safe (FAIL CLOSED): a source change whose review cannot complete (e.g. missing
-# ANTHROPIC_API_KEY before go-live) BLOCKS rather than passes.
+# the CLAUDE_CODE_OAUTH_TOKEN secret before go-live) BLOCKS rather than passes.
 #
 # ── PLACEHOLDERS ───────────────────────────────────────────────────────────────
 #   <<SOURCE_PATHS>>   The pathspec(s) that count as compilable source for this repo
@@ -108,7 +108,7 @@ jobs:
         continue-on-error: true     # the ENFORCE step below decides pass/fail, fail-closed
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             You are running as the correctness-reviewer for PR #${{ github.event.pull_request.number }}.
@@ -138,7 +138,7 @@ jobs:
           set -euo pipefail
           if [ ! -f "$VERDICT_FILE" ]; then
             echo "::error::Correctness review did not produce a verdict on a source change. Failing closed."
-            echo "If ANTHROPIC_API_KEY / the Claude GitHub App are not yet configured, see RAILS.md."
+            echo "If the CLAUDE_CODE_OAUTH_TOKEN secret is not yet configured, see RAILS.md."
             exit 1
           fi
           echo "Verdict file:"; cat "$VERDICT_FILE"

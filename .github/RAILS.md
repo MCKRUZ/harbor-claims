@@ -91,14 +91,15 @@ These are deliberate, outward-facing actions. Nothing in the kit performs them.
    the source pathspec in `correctness.yml`, the spec directory in `grader.yml`, and
    every deploy/rollback step in `deploy-dev.yml`. The `~DEFAULT_BRANCH` token in the
    ruleset JSON resolves to the repo default branch when applied.
-3. **Install the Claude GitHub App** on the repo (`/install-github-app` in Claude
-   Code, or <https://github.com/apps/claude>). Needed for grader, security-review,
-   and correctness-review. (Repo admin required.)
-4. **Add the `ANTHROPIC_API_KEY` repository secret** (Settings → Secrets and
-   variables → Actions). The agent gates call the Claude API; there is a real per-PR
-   token cost. Until this is set, security-review and correctness-review **fail
-   closed on the PRs they review** (by design) and the grader stays green/no-op. The
-   `eval-*` workflows separately read `EVAL_LLM_API_KEY`.
+3. **Auth for the agent gates.** grader, security-review, and correctness-review run
+   `anthropics/claude-code-action@v1`, which authenticates to Claude with the
+   `CLAUDE_CODE_OAUTH_TOKEN` secret and posts its PR comments via the built-in
+   `GITHUB_TOKEN` (no separate Claude GitHub App install required for this repo).
+4. **Add the `CLAUDE_CODE_OAUTH_TOKEN` repository secret** (Settings → Secrets and
+   variables → Actions). Mint a long-lived CI token with `claude setup-token`, then
+   `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo <owner>/<repo>`. Until this is set,
+   security-review and correctness-review **fail closed on the PRs they review** (by
+   design) and the grader stays green/no-op.
 5. **Apply branch protection** once you've read the desired ruleset:
    ```bash
    scripts/rails/apply-branch-protection.sh --dry-run   # review the plan
