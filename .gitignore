@@ -11,6 +11,9 @@ coverage/
 *.coverage
 *.trx
 
+# Local publish output (deploy-dev publishes in CI, not from the repo)
+publish/
+
 # Rider / VS
 .idea/
 .vs/
@@ -18,3 +21,7 @@ coverage/
 # OS
 Thumbs.db
 .DS_Store
+
+# delivery harness
+.claude/.review-receipts/
+.claude/settings.local.json

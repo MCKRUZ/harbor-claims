@@ -1,0 +1,81 @@
+version: '1.0'
+company:
+  name: Harbor Mutual
+  profile_id: harbor-mutual
+stack:
+  backend:
+    language: csharp
+    framework: dotnet-10
+    testing: xunit
+  database:
+    engine: in-memory
+    migrations: none
+  cloud:
+    provider: azure
+    services:
+    - app-service
+    - app-insights
+  ci_cd:
+    platform: github-actions
+quality:
+  coverage_minimum: 80
+  coverage_critical: 100
+  max_file_lines: 400
+  max_function_lines: 50
+  require_tdd: true
+  require_code_review: true
+  require_security_review: true
+  session_health_check:
+    enabled: true
+    command: dotnet build --no-restore --verbosity quiet
+    timeout_seconds: 120
+    min_phase: build
+  evaluation_criteria:
+  - name: Requirement testability
+    phases:
+    - 1
+    description: Every acceptance criterion must be concretely verifiable by a test
+      or demonstration. Vague criteria like 'the system should be fast' fail; 'the
+      second report of the same loss returns the first claim's id' passes.
+    severity: warn
+  - name: ADR completeness
+    phases:
+    - 2
+    description: Each ADR states the problem, at least two options considered, the
+      decision rationale, and consequences. Missing any section fails.
+    severity: fail
+  - name: Section plan verifiability
+    phases:
+    - 3
+    description: Each section plan includes verification criteria the evaluator can
+      check mechanically. 'Works correctly' fails; 'posting the same loss twice yields
+      one claim id' passes.
+    severity: warn
+  - name: Result pattern
+    phases:
+    - build
+    description: Expected failures (validation, business rules) surface as Result<T>
+      rather than thrown exceptions. Evaluator flags try/catch that could be a Result.
+    severity: warn
+  - name: New logic is tested
+    phases:
+    - build
+    description: Every new branch of business logic added by a change has a test that
+      fails without the change. Untested new behavior is a warn.
+    severity: warn
+  - name: API contract documented
+    phases:
+    - build
+    description: A change to a request/response shape is reflected in the .http request
+      file and any api-contracts note. Undocumented contract drift is a warn.
+    severity: warn
+compliance:
+  frameworks:
+  - soc2
+  audit_trail: true
+  change_approval: peer-review
+conventions:
+  commit_format: 'type: description'
+  branch_naming: spec/NNNN-description
+  immutability: true
+  no_console_log: true
