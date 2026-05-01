@@ -1,0 +1,15 @@
+{"timestamp": "2026-04-16T15:00:00+00:00", "spec": "0001-claim-intake-endpoint.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-16T15:00:00+00:00", "spec": "0002-fetch-claim-by-id.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-17T15:00:00+00:00", "spec": "0003-liveness-probe.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-17T15:00:00+00:00", "spec": "0004-fnol-field-validation.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-20T15:00:00+00:00", "spec": "0005-loss-type-catalog.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-20T15:00:00+00:00", "spec": "0006-claim-record-schema.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-21T15:00:00+00:00", "spec": "0007-audit-log-writer.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-22T15:00:00+00:00", "spec": "0008-claim-status-transitions.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-23T15:00:00+00:00", "spec": "0009-adjuster-assignment.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-24T15:00:00+00:00", "spec": "0010-intake-rate-limiting.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-27T15:00:00+00:00", "spec": "0011-claim-notes.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-27T15:00:00+00:00", "spec": "0012-document-upload.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-28T15:00:00+00:00", "spec": "0013-coverage-decision-recording.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-04-29T15:00:00+00:00", "spec": "0014-adjuster-worklist-filtering.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-05-01T15:00:00+00:00", "spec": "0015-fast-path-work-queue.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
