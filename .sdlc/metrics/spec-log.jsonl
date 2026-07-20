@@ -13,3 +13,4 @@
 {"timestamp": "2026-04-28T15:00:00+00:00", "spec": "0013-coverage-decision-recording.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
 {"timestamp": "2026-04-29T15:00:00+00:00", "spec": "0014-adjuster-worklist-filtering.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
 {"timestamp": "2026-05-01T15:00:00+00:00", "spec": "0015-fast-path-work-queue.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
+{"timestamp": "2026-05-04T15:00:00+00:00", "spec": "0016-duplicate-claim-merge.md", "passed": 10, "must_failed": 0, "should_failed": 0, "ready": true}
