@@ -1,11 +1,11 @@
 ### Duplicate-claim merge — the Verify surface for spec 0016 (D-07).
-### Report the SAME loss twice. Today intake opens two claims (the bug 0016
-### fixes). After 0016: the second report merges into the first — one claim id,
-### never two. Run these top-to-bottom in the VS Code REST Client.
+### Report the SAME loss twice: the second report MERGES into the first — one claim
+### id, never two, and a 200 confirmation rather than a rejection. Run these
+### top-to-bottom in the VS Code REST Client.
 
 @host = http://localhost:5080
 
-### 1) First notice of loss
+### 1) First notice of loss — 201 Created, "mergedInto": null
 # @name first
 POST {{host}}/claims
 Content-Type: application/json
@@ -14,24 +14,55 @@ Content-Type: application/json
   "policyNumber": "HM-100234",
   "lossDate": "2026-05-01",
   "lossType": "Water",
-  "description": "Burst pipe, kitchen ceiling"
+  "description": "Burst pipe, kitchen ceiling",
+  "channel": "portal"
 }
 
-### 2) The SAME loss reported again (a second caller, same policy + date + type)
+### 2) The SAME loss reported again, from another channel and two days out on the
+### loss date (inside the 7-day window) — 200 OK, "mergedInto" names claim 1.
 # @name second
 POST {{host}}/claims
 Content-Type: application/json
 
 {
   "policyNumber": "HM-100234",
-  "lossDate": "2026-05-01",
+  "lossDate": "2026-05-03",
   "lossType": "Water",
-  "description": "Water coming through the kitchen ceiling"
+  "description": "Water coming through the kitchen ceiling",
+  "channel": "phone"
 }
 
-### 3) Confirm: after 0016 these two ids are EQUAL (one claim, merged).
-### Before 0016 they differ — two claims for one loss.
+### 3) Confirm: these two ids are EQUAL — one claim, merged.
 GET {{host}}/claims/{{first.response.body.id}}
 
 ###
 GET {{host}}/claims/{{second.response.body.id}}
+
+### 4) The claim of record carries BOTH source reports — portal and phone, each with
+### its own receivedAt. A merge never deletes a report.
+GET {{host}}/claims/{{first.response.body.id}}
+
+### 5) Outside the window (17 days out) — a different loss, so 201 Created, a new id.
+POST {{host}}/claims
+Content-Type: application/json
+
+{
+  "policyNumber": "HM-100234",
+  "lossDate": "2026-05-20",
+  "lossType": "Water",
+  "description": "Second, unrelated escape of water",
+  "channel": "email"
+}
+
+### 6) No policy number — never auto-merged. 202 Accepted, routed to manual review
+### with "reason": "missing-policy-number". Post it twice: two no-policy reports must
+### NOT merge into each other.
+POST {{host}}/claims
+Content-Type: application/json
+
+{
+  "lossDate": "2026-05-01",
+  "lossType": "Water",
+  "description": "Caller could not find their policy number",
+  "channel": "phone"
+}
