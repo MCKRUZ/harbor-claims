@@ -1,7 +1,7 @@
 ---
 spec: "0016"
 name: "duplicate-claim-merge"
-status: ready            # draft | ready | in-flight | merged
+status: in-flight        # draft | ready | in-flight | merged
 risk: HIGH               # HIGH | MEDIUM | LOW — first-class field; sets review depth
 source: "D-07"           # the logged product decision this spec realizes
 channel: ""              # server-side only — the API response is the contract

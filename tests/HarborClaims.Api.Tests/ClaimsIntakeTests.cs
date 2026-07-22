@@ -5,10 +5,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HarborClaims.Api.Tests;
 
-// Intake behavior as it stands BEFORE spec 0016. Duplicate-merge is 0016's job;
-// these lock in that a valid report opens a claim you can read back.
-public class ClaimsIntakeTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+// Baseline intake behavior: a valid report opens a claim you can read back.
+// Duplicate-merge itself lives in DuplicateMergeTests.
+//
+// Each test builds its own app. These shared one factory via IClassFixture, which meant
+// they shared one singleton ClaimsStore — harmless while every report opened its own
+// claim, but under 0016 two tests posting the SAME sample loss are one claim by design,
+// and the second to run saw a merge. The isolation is the fix; the merge is correct.
+public class ClaimsIntakeTests
 {
     private static FnolReport SampleReport() =>
         new("HM-100234", new DateOnly(2026, 5, 1), "Water", "Burst pipe, kitchen ceiling");
@@ -16,6 +20,7 @@ public class ClaimsIntakeTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Intake_ValidReport_OpensAClaim()
     {
+        using var factory = new WebApplicationFactory<Program>();
         var client = factory.CreateClient();
 
         var response = await client.PostAsJsonAsync("/claims", SampleReport());
@@ -30,6 +35,7 @@ public class ClaimsIntakeTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Intake_ThenFetchById_ReturnsTheSameClaim()
     {
+        using var factory = new WebApplicationFactory<Program>();
         var client = factory.CreateClient();
 
         var created = await (await client.PostAsJsonAsync("/claims", SampleReport()))
@@ -42,6 +48,7 @@ public class ClaimsIntakeTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task FetchById_UnknownClaim_Returns404()
     {
+        using var factory = new WebApplicationFactory<Program>();
         var client = factory.CreateClient();
 
         var response = await client.GetAsync($"/claims/{Guid.NewGuid()}");
@@ -52,6 +59,7 @@ public class ClaimsIntakeTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Health_ReturnsOk()
     {
+        using var factory = new WebApplicationFactory<Program>();
         var client = factory.CreateClient();
 
         var response = await client.GetAsync("/health");
