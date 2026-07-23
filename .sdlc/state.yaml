@@ -1,39 +1,37 @@
-# SDLC State Machine — Initial State
-# This file is copied to .sdlc/state.yaml during project setup.
-# It tracks the current phase, completed gates, and artifact status.
-#
-# Phase ids are STRINGS and NON-sequential: 0,1,2,3,build,7,8,9,close.
-# The 4/5/6 gap is intentional — the batch Implementation/Quality/Testing phases
-# are replaced by the continuous "build" loop. Phase identity/ordering is owned by
-# phases/phase-registry.yaml (read via scripts/phase_model.py).
-
-version: "1.0"
-profile_id: "harbor-mutual"
-project_name: "Harbor Claims"
-created_at: "2026-07-23T22:12:53.009249+00:00"
-project_type: null  # Set during Phase 0: service | app | library | skill | cli
-
-current_phase: "0"
-phase_name: "discovery"
-
+version: '1.0'
+profile_id: harbor-mutual
+project_name: Harbor Claims
+created_at: '2026-07-23T22:12:53.009249+00:00'
+project_type: service
+current_phase: '1'
+phase_name: requirements
 phases:
-  "0":
+  '0':
     name: discovery
-    status: active
-    entered_at: "2026-07-23T22:12:53.009249+00:00"
-    completed_at: null
-    gate_results: {}
+    status: completed
+    entered_at: '2026-07-23T22:12:53.009249+00:00'
+    completed_at: '2026-07-23T22:22:44.545212+00:00'
+    gate_results: &id001
+      passed: 10
+      failed: 1
+      manual: 0
+      signed_off_by: Maya Chen
     artifacts: []
-    artifact_checksums: {}
-  "1":
+    artifact_checksums:
+      constitution.md: sha256:3ce31b634dac2a41
+      constraints.md: sha256:980f574f795d5fa4
+      phase1-handoff.md: sha256:ee190fe760c20c3d
+      problem-statement.md: sha256:6ad01d17f64b23b4
+      success-criteria.md: sha256:e7ad290cf3af5d47
+  '1':
     name: requirements
-    status: pending
-    entered_at: null
+    status: active
+    entered_at: '2026-07-23T22:22:44.545212+00:00'
     completed_at: null
     gate_results: {}
     artifacts: []
     artifact_checksums: {}
-  "2":
+  '2':
     name: design
     status: pending
     entered_at: null
@@ -41,7 +39,7 @@ phases:
     gate_results: {}
     artifacts: []
     artifact_checksums: {}
-  "3":
+  '3':
     name: foundation
     status: pending
     entered_at: null
@@ -49,7 +47,7 @@ phases:
     gate_results: {}
     artifacts: []
     artifact_checksums: {}
-  "build":
+  build:
     name: build
     status: pending
     entered_at: null
@@ -57,7 +55,7 @@ phases:
     gate_results: {}
     artifacts: []
     artifact_checksums: {}
-  "7":
+  '7':
     name: documentation
     status: pending
     entered_at: null
@@ -65,7 +63,7 @@ phases:
     gate_results: {}
     artifacts: []
     artifact_checksums: {}
-  "8":
+  '8':
     name: deployment
     status: pending
     entered_at: null
@@ -73,7 +71,7 @@ phases:
     gate_results: {}
     artifacts: []
     artifact_checksums: {}
-  "9":
+  '9':
     name: monitoring
     status: pending
     entered_at: null
@@ -81,7 +79,7 @@ phases:
     gate_results: {}
     artifacts: []
     artifact_checksums: {}
-  "close":
+  close:
     name: close
     status: pending
     entered_at: null
@@ -89,5 +87,8 @@ phases:
     gate_results: {}
     artifacts: []
     artifact_checksums: {}
-
-history: []
+history:
+- from: '0'
+  to: '1'
+  at: '2026-07-23T22:22:44.545212+00:00'
+  gate_results: *id001

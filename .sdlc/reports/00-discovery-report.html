@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 0: Discovery — Harbor Claims</title>
+<style>
+/* Reset & base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #21242f;
+  --border: #2d3147;
+  --accent: #6c8ef7;
+  --accent2: #a78bfa;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --orange: #fb923c;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --code-bg: #0d1117;
+  --radius: 8px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.65;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 260px;
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 24px 0;
+  z-index: 100;
+}
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-header .phase-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+.sidebar-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.sidebar-header .project-name {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  transition: all .15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active {
+  color: var(--text);
+  background: var(--surface2);
+  border-left-color: var(--accent);
+}
+.sidebar-nav .nav-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-status.found { background: var(--green); }
+.nav-status.missing { background: var(--red); }
+
+.gate-summary {
+  margin: 16px 20px 0;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.gate-summary h4 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.gate-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 3px 0;
+}
+.gate-item .gate-icon { font-size: 13px; }
+.gate-item.pass { color: var(--green); }
+.gate-item.fail { color: var(--red); }
+.gate-item.warn { color: var(--yellow); }
+
+/* Main content */
+#main {
+  margin-left: 260px;
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 1100px;
+}
+
+/* Page header */
+.page-header {
+  margin-bottom: 40px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header .meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.page-header .subtitle {
+  color: var(--muted);
+  font-size: 15px;
+}
+.artifact-count {
+  display: flex;
+  gap: 20px;
+  margin-top: 20px;
+}
+.count-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.count-chip .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* Artifact sections */
+.artifact-section {
+  margin-bottom: 56px;
+  scroll-margin-top: 20px;
+}
+.artifact-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.artifact-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.artifact-icon.found { background: rgba(74,222,128,.12); }
+.artifact-icon.missing { background: rgba(248,113,113,.12); }
+.artifact-title h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.artifact-title .filename {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+.artifact-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.artifact-badge.found { background: rgba(74,222,128,.15); color: var(--green); }
+.artifact-badge.missing { background: rgba(248,113,113,.15); color: var(--red); }
+
+.artifact-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+}
+.artifact-body.missing-body {
+  border-style: dashed;
+  border-color: var(--red);
+  background: rgba(248,113,113,.04);
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.artifact-body.missing-body .missing-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+.artifact-body.missing-body h4 {
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+/* Markdown content styling */
+.artifact-body h1 { font-size: 22px; margin: 24px 0 12px; color: var(--accent); }
+.artifact-body h2 { font-size: 18px; margin: 20px 0 10px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.artifact-body h3 { font-size: 15px; margin: 16px 0 8px; color: var(--text); }
+.artifact-body h4 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.artifact-body p { margin: 10px 0; color: var(--text); }
+.artifact-body ul, .artifact-body ol { margin: 8px 0 8px 24px; }
+.artifact-body li { margin: 4px 0; }
+.artifact-body strong { color: var(--text); font-weight: 700; }
+.artifact-body em { color: var(--accent2); font-style: italic; }
+.artifact-body code {
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #7dd3fc;
+}
+.artifact-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.artifact-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.artifact-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13.5px;
+}
+.artifact-body th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  padding: 10px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+}
+.artifact-body td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+.artifact-body tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.artifact-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.artifact-body a { color: var(--accent); text-decoration: none; }
+.artifact-body a:hover { text-decoration: underline; }
+
+/* Footer */
+.report-footer {
+  margin-top: 60px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="phase-badge">Phase 0</div>
+    <h2>Discovery</h2>
+    <div class="project-name">Harbor Claims</div>
+  </div>
+  <div class="sidebar-nav">
+    <a href="#constitution-md"><span class="nav-status found"></span>Project Constitution</a>
+    <a href="#problem-statement-md"><span class="nav-status found"></span>Problem Statement</a>
+    <a href="#success-criteria-md"><span class="nav-status found"></span>Success Criteria</a>
+    <a href="#constraints-md"><span class="nav-status found"></span>Constraints</a>
+    <a href="#phase1-handoff-md"><span class="nav-status found"></span>Phase1 Handoff</a>
+  </div>
+  <div class="gate-summary">
+    <h4>Exit Gate Status</h4>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Project Constitution</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Problem Statement</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Success Criteria</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Constraints</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Phase1 Handoff</div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="page-header">
+    <div class="meta">
+      <span>🗓 Generated: 2026-07-23 22:22 UTC</span>
+      <span>📁 Profile: harbor-mutual</span>
+      <span>📍 Phase 0 of 9</span>
+    </div>
+    <h1>Phase 0: Discovery</h1>
+    <p class="subtitle">Understand the problem space, quantify impact, map stakeholders, and define scope before writing any requirements.</p>
+    <div class="artifact-count">
+      <div class="count-chip">
+        <div class="dot" style="background:var(--green)"></div>
+        5 artifacts present
+      </div>
+      <div class="count-chip">
+        <div class="dot" style="background:var(--red)"></div>
+        0 artifacts missing
+      </div>
+    </div>
+  </div>
+
+  <div class="artifact-section" id="constitution-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Project Constitution</h3>
+    <div class="filename">constitution.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Project Constitution</h1>
+
+<h2>Project Identity</h2>
+<ul>
+<li><strong>Name:</strong> Harbor Claims</li>
+<li><strong>Profile:</strong> harbor-mutual</li>
+<li><strong>Created:</strong> 2026-04-01</li>
+</ul>
+
+<h2>Project Type</h2>
+<p><code>service</code> — a backend API (First Notice of Loss intake service). No user-facing UI ships in v1; the service is consumed by Harbor Mutual&#x27;s existing channel front-ends (call-center desktop, policyholder web portal, agent portal). This field drives template selection in Phases 6–9.</p>
+
+<h2>Mission Statement</h2>
+<p>Harbor Claims is the front door for reporting an insurance loss at Harbor Mutual. When a policyholder tells us about a loss — by phone, on the web, or through their agent — this service records that report once, cleanly, and gives back a single claim number that every channel and every adjuster can trust. Its job is to make sure that reporting the same accident twice does not create two claims, while never confusing two genuinely different accidents for the same one. Getting that balance right protects policyholders from conflicting claim numbers, saves adjusters the hours they currently lose reconciling duplicates, and keeps the claim record clean enough to satisfy a SOC 2 audit.</p>
+
+<h2>Governing Principles</h2>
+
+<h3>1. A loss is recorded once — but two losses are never confused for one</h3>
+<p>Idempotent intake is the reason this project exists. Reporting the same loss a second time must return the original claim&#x27;s id, not a new one. The inverse is a safety rule with no exceptions: two reports that cannot be positively matched to the same loss must produce two separate claims. When the evidence to match is absent — most importantly when an early report arrives with no policy number — the service creates a new claim rather than risk merging two different losses. Over-merging is treated as a defect of the highest severity; leaving a duplicate is a lesser, recoverable fault.</p>
+
+<h3>2. Expected failures are values, not exceptions</h3>
+<p>Validation problems, business-rule rejections, and &quot;cannot match&quot; outcomes are ordinary results of intake, not exceptional conditions. They surface through <code>Result&amp;lt;T&amp;gt;</code>. Exceptions are reserved for genuinely unexpected faults (infrastructure, programming errors). A <code>try/catch</code> that could have been a <code>Result</code> is a code-review finding.</p>
+
+<h3>3. Test-first, and the test must be able to fail</h3>
+<p>No production behavior is written before a test that fails without it. Every branch of matching and dedup logic — especially the no-policy-number path and the 7-day window boundary — carries a test that encodes <em>why</em> the behavior matters, not merely that the method runs. Coverage floor is 80% overall and 100% on the dedup/matching critical path.</p>
+
+<h3>4. Every claim action is auditable</h3>
+<p>Harbor Mutual is SOC 2 in scope. Each intake, each match decision, and each returned claim id leaves a structured, queryable trace explaining what was decided and on what evidence. No silent merges, no un-logged rejections. The audit trail is a first-class output of the service, not a debugging afterthought.</p>
+
+<h3>5. Small, immutable, reviewed</h3>
+<p>Claims and the events that shape them are immutable once written; corrections are new records, not in-place edits. Files stay under 400 lines and functions under 50. Every change is peer-reviewed, and any change touching matching, identity, or the audit trail additionally passes security review before merge.</p>
+
+<h2>Decision Authority</h2>
+<ul>
+<li><strong>Phase transitions:</strong> Require the phase gate to pass (automated checks) plus manual sign-off. <strong>Maya Chen</strong> (Pod Lead / engagement owner) signs the Discovery, Requirements, and Design gates. <strong>Rob Feld</strong> (Setup Owner) signs the Foundation gate. Sign-off is recorded in <code>state.yaml</code>.</li>
+<li><strong>Business scope and acceptance:</strong> <strong>Priya Nadler</strong> (Claims Operations Manager, Harbor Mutual — Sponsor / Client Product Owner) is the authority on what "solved" means for the business. Changes to the success criteria or the in/out-of-scope boundary require her approval.</li>
+<li><strong>Architecture decisions:</strong> Documented via ADRs in Phase 2. The pod proposes; Maya Chen approves. Any decision affecting the matching rule or the audit trail is flagged for Priya Nadler's awareness.</li>
+<li><strong>Scope changes:</strong> Require re-evaluation starting from the affected phase and Priya Nadler's approval before the boundary moves.</li>
+<li><strong>Compliance overrides:</strong> Any deviation from SOC 2 audit-trail or peer-review requirements MUST be documented with justification and approved by both Maya Chen and Priya Nadler. Overriding the safety principle (Principle 1) is out of bounds — it cannot be waived.</li>
+</ul>
+
+<h2>Amendment Process</h2>
+<p>This constitution MAY be amended during any phase. Changes MUST be:</p>
+<ol>
+<li>Documented with rationale in the amendment note.</li>
+<li>Reviewed by Maya Chen; business-facing amendments additionally reviewed by Priya Nadler.</li>
+<li>Recorded in the SDLC state history with the amending phase and date.</li>
+</ol>
+
+<p>Principle 1 (idempotent intake without over-merging) is the project&#x27;s reason for existing. It may be clarified but not removed or weakened by amendment.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="problem-statement-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Problem Statement</h3>
+    <div class="filename">problem-statement.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Problem Statement — Harbor Claims (FNOL Intake)</h1>
+
+<p><strong>Client:</strong> Harbor Mutual (profile <code>harbor-mutual</code>)</p>
+<p><strong>Engagement phase:</strong> Discovery (Phase 0)</p>
+<p><strong>Date:</strong> 2026-04-03</p>
+<p><strong>Author:</strong> Harbor Claims delivery pod — Maya Chen (Pod Lead)</p>
+<p><strong>Sponsor:</strong> Priya Nadler, Claims Operations Manager, Harbor Mutual</p>
+
+<h2>Executive Summary</h2>
+<p>The same insurance loss is being reported to Harbor Mutual more than once — across phone, web, and the agent portal, and again when policyholders call back — and each report currently opens a new claim. Roughly 12% of the ~3,200 First Notice of Loss (FNOL) reports Harbor Mutual takes each month are duplicates of a loss already on file, costing adjusters about 141 hours a month to reconcile, handing conflicting claim numbers to policyholders, and producing duplicate claim records that drew two exceptions in Harbor Mutual&#x27;s most recent SOC 2 audit. This document defines the problem and its root cause; it does not propose a solution.</p>
+
+<h2>Problem Definition (Observable Symptoms)</h2>
+<p>These are the things people at Harbor Mutual actually experience today. None of them is an inferred cause.</p>
+
+<ul>
+<li><strong>Two claim numbers for one accident.</strong> A policyholder reports a fender-bender by phone Monday, then files the same loss on the web portal Tuesday "to attach photos." Two claims open. The policyholder later receives two different claim numbers in two different letters.</li>
+<li><strong>Call-backs spawn claims.</strong> A policyholder calls back to add a detail ("I forgot the other driver's name"). The call-center agent, not finding the earlier claim quickly, opens a fresh one.</li>
+<li><strong>Agent-plus-policyholder double entry.</strong> An independent agent files an FNOL on a client's behalf the same afternoon the client already reported it directly. Both become claims.</li>
+<li><strong>Adjusters reconcile by hand.</strong> Adjusters spend their mornings comparing near-identical claims, deciding which is the "real" one, manually closing the others, and re-keying any details that only landed on the duplicate.</li>
+<li><strong>Early reports have no policy number.</strong> About 28% of FNOLs arrive before anyone has looked up the policy — a bystander reports a commercial-vehicle accident, or a caller does not have their policy number handy. These reports cannot be matched on policy at all, which is exactly when a careless match is most dangerous.</li>
+<li><strong>The audit trail is muddied.</strong> When a duplicate is closed by hand, the record of <em>why</em> it was closed is inconsistent. Harbor Mutual's Q4 2025 SOC 2 assessment logged two exceptions tied to duplicate/merged claim records lacking a clear, uniform decision trail.</li>
+</ul>
+
+<h2>Stakeholder Personas</h2>
+
+<table><thead><tr>
+<th>Persona</th><th>Role</th><th>Specific Pain Points</th><th>Goals</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Priya Nadler</strong></td><td>Claims Operations Manager, Harbor Mutual (Sponsor / Client PO)</td><td>Owns the duplicate-rate metric that leadership sees; fields the SOC 2 auditor's questions about claim-record integrity; hears the escalations when a policyholder gets two claim numbers.</td><td>Cut the duplicate rate to industry norm, get a clean audit trail she can hand an auditor, stop the policyholder complaints.</td>
+</tr>
+<tr>
+<td><strong>Dana Ruiz</strong></td><td>Senior Claims Adjuster, Harbor Mutual</td><td>Loses roughly the first 60–90 minutes of each day reconciling duplicate claims; re-keys detail that only exists on the duplicate; occasionally works a claim that turns out to be a duplicate of one a colleague already advanced.</td><td>Start the day on real adjusting work, trust that one accident is one claim, never lose a detail that came in on a "duplicate."</td>
+</tr>
+<tr>
+<td><strong>Tomás Ellery</strong></td><td>Call-Center Intake Agent, Harbor Mutual</td><td>Cannot tell during a call whether this loss is already on file; opening a duplicate is faster than searching, so duplicates accumulate; blamed later for the double claim.</td><td>See instantly whether a loss is already reported and get back the existing claim number to read to the caller.</td>
+</tr>
+<tr>
+<td><strong>A policyholder (e.g. "Sam Okafor")</strong></td><td>Insured party reporting a loss</td><td>Receives conflicting claim numbers; retells the whole story on a call-back because the second agent has no thread; unsure which number is "real" when following up.</td><td>Report the loss once, get one claim number, and have any later contact attach to it.</td>
+</tr>
+<tr>
+<td><strong>Independent Agent (Harbor's agent channel)</strong></td><td>Files FNOLs on clients' behalf via the agent portal</td><td>Files in good faith not knowing the client already reported directly; later has to explain the duplicate to the client.</td><td>File on a client's behalf without risking a duplicate, and learn immediately if the loss is already open.</td>
+</tr>
+<tr>
+<td><strong>Maya Chen</strong></td><td>Pod Lead / engagement owner (delivery pod)</td><td>Accountable for delivering a dedup rule that is provably safe — a wrong merge of two real losses is a far worse outcome than a missed duplicate.</td><td>Ship an intake service that is idempotent on true duplicates and mathematically incapable of merging two distinct losses.</td>
+</tr>
+<tr>
+<td><strong>SOC 2 Auditor</strong></td><td>External assessor (Harbor Mutual's audit)</td><td>Found duplicate/merged claim records with inconsistent decision trails in the last cycle.</td><td>See a uniform, queryable record of every intake and every match decision.</td>
+</tr>
+</tbody></table>
+
+<h2>Current State Analysis</h2>
+
+<h3>Current-state intake flow</h3>
+<pre><code>                        A LOSS OCCURS
+                             |
+        +--------------------+--------------------+
+        |                    |                    |
+   [ PHONE ]            [ WEB PORTAL ]      [ AGENT PORTAL ]
+   ~55% / 1,760        ~30% / 960          ~15% / 480   (FNOLs per month)
+        |                    |                    |
+        v                    v                    v
+   Agent keys FNOL     Policyholder        Agent keys FNOL
+   into desktop        self-service form   on client&#x27;s behalf
+        |                    |                    |
+        +--------------------+--------------------+
+                             |
+                             v
+                 +-----------------------+
+                 |  CREATE NEW CLAIM     |   &lt;-- every report creates a
+                 |  (always)             |       claim; no &quot;seen this loss?&quot;
+                 +-----------------------+       check exists
+                             |
+                             v
+                 +-----------------------+
+                 |  New claim number     |
+                 |  issued &amp; mailed      |
+                 +-----------------------+
+                             |
+                             v
+                 +-----------------------+        ~12% of claims (~384/mo)
+                 |  ADJUSTER QUEUE       |        are duplicates of a loss
+                 +-----------------------+        already in this queue
+                             |
+                             v
+                 +-----------------------+
+                 |  Adjuster spots the   |   &lt;-- manual, inconsistent,
+                 |  duplicate BY HAND,   |       ~22 min each, ~141 hrs/mo,
+                 |  closes the extras,   |       decision trail varies by
+                 |  re-keys lost detail  |       adjuster (SOC 2 finding)
+                 +-----------------------+</code></pre>
+
+<h3>Current metrics vs. benchmarks</h3>
+
+<table><thead><tr>
+<th>Metric</th><th>Current state (Harbor Mutual)</th><th>Benchmark / context</th>
+</tr></thead><tbody>
+<tr>
+<td>FNOL volume</td><td>~3,200 / month</td><td>Steady; ~5% seasonal swing</td>
+</tr>
+<tr>
+<td>Duplicate FNOL rate</td><td>~12% (~384 / month)</td><td>Carrier benchmark for de-duplicated intake is 4–6%; Harbor runs ~2x</td>
+</tr>
+<tr>
+<td>Reports with no policy number at intake</td><td>~28% (~896 / month)</td><td>The population where policy-keyed matching is impossible</td>
+</tr>
+<tr>
+<td>Adjuster reconciliation time</td><td>~22 min / duplicate → ~141 hrs / month</td><td>Time not spent adjusting real claims</td>
+</tr>
+<tr>
+<td>Fully-loaded reconciliation cost</td><td>~$6,500 / month (~$78K / year)</td><td>At a ~$46/hr fully-loaded adjuster rate</td>
+</tr>
+<tr>
+<td>Policyholders issued a conflicting claim number</td><td>~210 / month</td><td>Direct driver of complaint volume</td>
+</tr>
+<tr>
+<td>SOC 2 exceptions tied to claim-record integrity</td><td>2 (Q4 2025 assessment)</td><td>Target for next cycle is zero</td>
+</tr>
+</tbody></table>
+
+<h2>Root Cause Analysis (Five Whys)</h2>
+
+<ol>
+<li><strong>Why do adjusters lose ~141 hours a month reconciling claims?</strong></li>
+</ol>
+<p>   Because roughly 384 duplicate claims land in the adjuster queue every month.</p>
+
+<ol>
+<li><strong>Why are there ~384 duplicate claims a month?</strong></li>
+</ol>
+<p>   Because every FNOL report creates a new claim — there is no check for whether the same loss is already on file before a claim is opened.</p>
+
+<ol>
+<li><strong>Why is there no "same loss already on file?" check at intake?</strong></li>
+</ol>
+<p>   Because intake is spread across three independent channels (phone, web, agent portal) that each write directly to the claim store, with no shared step that asks &quot;have we seen this loss before?&quot;</p>
+
+<ol>
+<li><strong>Why can't the channels just match on policy number to catch duplicates?</strong></li>
+</ol>
+<p>   Because about 28% of FNOLs arrive with no policy number yet, so a policy-keyed check would miss those entirely — and worse, a naive match on the thin data that <em>is</em> present (name, date, location) risks merging two genuinely different losses, which is a far more damaging error than a missed duplicate.</p>
+
+<ol>
+<li><strong>Why does the organization tolerate opening a claim per report despite the cost?</strong></li>
+</ol>
+<p>   Because the safe alternative — a matching rule that recognizes a repeat report of the same loss while provably never merging two distinct losses (including the hard no-policy-number case) — has never been built. In its absence, &quot;always create, reconcile later&quot; is the only option anyone trusts.</p>
+
+<p><strong>Root cause:</strong> Harbor Mutual has no shared, safe intake step that decides <em>before a claim is created</em> whether a report describes a loss already on file — and the decision is hard precisely because early reports often lack a policy number, making both silent over-merging and silent duplication unacceptable defaults.</p>
+
+<h2>What Solved Looks Like (per stakeholder)</h2>
+<ul>
+<li><strong>Priya Nadler:</strong> The monthly duplicate rate sits at or below industry norm, the next SOC 2 cycle logs zero claim-integrity exceptions, and policyholder complaints about conflicting claim numbers fall off.</li>
+<li><strong>Dana Ruiz (adjuster):</strong> One accident equals one claim in her queue. She no longer opens her day reconciling; when a repeat report comes in, its details attach to the existing claim rather than spawning a new one.</li>
+<li><strong>Tomás Ellery (intake agent):</strong> When he takes a report that is already on file, the service hands back the original claim number so he can read it to the caller — no duplicate created, no blame later.</li>
+<li><strong>Policyholder / Independent Agent:</strong> Reporting the same loss a second time — by any channel — returns the same claim number instead of a new one; two different accidents always get two different numbers.</li>
+<li><strong>Maya Chen / delivery pod:</strong> The matching rule is demonstrably idempotent on true duplicates and provably incapable of merging two reports that both lack a policy number, verified by tests on the window boundary and the no-policy path.</li>
+<li><strong>SOC 2 Auditor:</strong> Every intake and every match decision leaves a uniform, queryable trace of what was decided and on what evidence.</li>
+</ul>
+</div>
+</div>
+
+<div class="artifact-section" id="success-criteria-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Success Criteria</h3>
+    <div class="filename">success-criteria.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Success Criteria — Harbor Claims (FNOL Intake)</h1>
+
+<p><strong>Phase:</strong> Discovery (Phase 0) · <strong>Date:</strong> 2026-04-03 · <strong>Sponsor:</strong> Priya Nadler · <strong>Owner:</strong> Maya Chen</p>
+
+<h2>Overall success definition</h2>
+<p>Harbor Claims succeeds when reporting the same loss twice returns the original claim&#x27;s id and two genuinely different losses are never merged into one — cutting duplicate claims to industry norm, giving adjusters their reconciliation hours back, and producing an audit trail that closes the SOC 2 findings.</p>
+
+<h2>How to read the thresholds</h2>
+<p>Each criterion is graded ✅ Success / ⚠️ Partial / ❌ Failure. <strong>Dimension 1 (safety) has no ⚠️ band — any incorrect merge is an outright failure of the engagement.</strong> For the others, ⚠️ means shippable-with-follow-up and ❌ means the criterion is not met.</p>
+
+<hr>
+
+<h2>Dimension 1 — Safety: never merge two distinct losses (HARD FAIL)</h2>
+<p>This is the non-negotiable criterion. A wrong merge silently destroys a real claim and is far worse than any number of missed duplicates. The hard case is two reports that both arrive with <strong>no policy number</strong> — these must never be merged into each other under any circumstances.</p>
+
+<ul>
+<li><strong>Baseline:</strong> Not applicable today — every report creates its own claim, so the system cannot over-merge, but it also provides no safe matching at all.</li>
+<li><strong>Target:</strong> <strong>0</strong> incorrect merges. Every accepted "this is a repeat" decision is provably the same loss; every pair of no-policy-number reports produces two separate claims.</li>
+<li><strong>Stretch:</strong> Same target (0) sustained under an adversarial test suite of near-miss cases — same name/date/different loss, two policy-less reports minutes apart, same policy but outside the 7-day window.</li>
+<li><strong>Measurement method:</strong> Automated test corpus of matched and deliberately-not-matched loss pairs run in CI on every change (100% critical-path coverage); plus a monthly production audit sampling merge decisions against the underlying reports.</li>
+<li><strong>Timeline:</strong> Enforced from the first build increment and every increment after; production audit monthly from go-live.</li>
+<li><strong>Thresholds:</strong></li>
+<ul>
+<li>✅ <strong>Success:</strong> 0 incorrect merges across the full test corpus and the production audit sample.</li>
+<li>❌ <strong>Failure:</strong> <strong>≥ 1</strong> incorrect merge, in tests or in production. There is no partial credit.</li>
+</ul>
+</ul>
+
+<hr>
+
+<h2>Dimension 2 — Idempotency: a repeat report returns the first claim&#x27;s id</h2>
+<p>The signature behavior. Reporting the same loss twice within the policy window must return the id of the first claim, not open a second.</p>
+
+<ul>
+<li><strong>Baseline:</strong> 0% — today a second report always opens a new claim.</li>
+<li><strong>Target:</strong> <strong>100%</strong> of true repeat reports, where a policy number is present and the second report falls within the 7-day same-loss window, return the original claim's id.</li>
+<li><strong>Stretch:</strong> Correct idempotent behavior also holds across all three channels (a phone report followed by a web report of the same loss returns the phone claim's id).</li>
+<li><strong>Measurement method:</strong> Behavioral test — "post the same loss twice → one claim id returned twice" — plus window-boundary tests at day 6, day 7, and day 8, run in CI; monthly production check that re-reports within window did not create new claims.</li>
+<li><strong>Timeline:</strong> Verified from the first build increment covering intake; production check monthly from go-live.</li>
+<li><strong>Thresholds:</strong></li>
+<ul>
+<li>✅ <strong>Success:</strong> 100% of in-window, policy-present repeat reports return the original id.</li>
+<li>⚠️ <strong>Partial:</strong> 95–99% (a boundary or cross-channel edge case leaks) — shippable with a tracked follow-up.</li>
+<li>❌ <strong>Failure:</strong> < 95%, or any repeat within window opens a new claim in the common (single-channel) case.</li>
+</ul>
+</ul>
+
+<hr>
+
+<h2>Dimension 3 — Operational efficiency: fewer duplicates, fewer reconciliation hours</h2>
+<p>The business payoff Priya Nadler is accountable for.</p>
+
+<ul>
+<li><strong>Baseline:</strong> ~12% duplicate FNOL rate (~384/month); ~141 adjuster hours/month reconciling; ~210 policyholders/month issued a conflicting claim number.</li>
+<li><strong>Target:</strong> Duplicate rate ≤ <strong>6%</strong> (industry norm); adjuster reconciliation time ≤ <strong>70 hours/month</strong> (≈ 50% reduction); conflicting-number incidents ≤ <strong>90/month</strong>.</li>
+<li><strong>Stretch:</strong> Duplicate rate ≤ <strong>4%</strong>; reconciliation ≤ <strong>40 hours/month</strong>; conflicting-number incidents ≤ <strong>40/month</strong>.</li>
+<li><strong>Measurement method:</strong> Monthly duplicate-rate report from the intake audit trail; adjuster time from the reconciliation-activity log; conflicting-number count from complaint/correspondence records.</li>
+<li><strong>Timeline:</strong> Measured monthly; target met within <strong>2 full calendar months</strong> of go-live (steady-state after adoption ramp).</li>
+<li><strong>Thresholds:</strong></li>
+<ul>
+<li>✅ <strong>Success:</strong> Duplicate rate ≤ 6% AND reconciliation ≤ 70 hrs/month within 2 months of go-live.</li>
+<li>⚠️ <strong>Partial:</strong> Duplicate rate 6–8% OR reconciliation 70–100 hrs/month — improvement real but short of norm.</li>
+<li>❌ <strong>Failure:</strong> Duplicate rate > 8% or reconciliation > 100 hrs/month at the 2-month mark.</li>
+</ul>
+</ul>
+
+<hr>
+
+<h2>Dimension 4 — Auditability: a uniform, queryable decision trail (SOC 2)</h2>
+<p>Closes the two Q4 2025 audit exceptions.</p>
+
+<ul>
+<li><strong>Baseline:</strong> Duplicate closures are handled by adjusters with an inconsistent, non-uniform decision record; 2 SOC 2 exceptions logged.</li>
+<li><strong>Target:</strong> <strong>100%</strong> of intake events and match decisions emit a structured, queryable record stating what was decided (new claim / returned existing id / rejected) and the evidence used; the next SOC 2 cycle logs <strong>0</strong> claim-integrity exceptions.</li>
+<li><strong>Stretch:</strong> The audit trail alone lets an auditor reconstruct any claim's full intake history — every report that touched it — without adjuster narrative.</li>
+<li><strong>Measurement method:</strong> Automated check that every intake path writes an audit record (verified in CI); auditor walkthrough of a sampled set of claims in the next assessment.</li>
+<li><strong>Timeline:</strong> Trail present from the first intake build increment; SOC 2 outcome at the next assessment cycle (Q4 2026).</li>
+<li><strong>Thresholds:</strong></li>
+<ul>
+<li>✅ <strong>Success:</strong> 100% of intake/match decisions produce an audit record AND next cycle logs 0 claim-integrity exceptions.</li>
+<li>⚠️ <strong>Partial:</strong> 100% audit coverage in the service, but the SOC 2 cycle logs a low-severity observation (not an exception).</li>
+<li>❌ <strong>Failure:</strong> Any intake or match path can occur without an audit record, or a claim-integrity exception recurs.</li>
+</ul>
+</ul>
+</div>
+</div>
+
+<div class="artifact-section" id="constraints-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Constraints</h3>
+    <div class="filename">constraints.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Constraints — Harbor Claims (FNOL Intake)</h1>
+
+<p><strong>Phase:</strong> Discovery (Phase 0) · <strong>Date:</strong> 2026-04-03 · <strong>Sponsor:</strong> Priya Nadler · <strong>Owner:</strong> Maya Chen</p>
+
+<p>These are the non-negotiables that shape the solution space. Each has a rationale — an undocumented constraint gets challenged later, so the &quot;why&quot; is recorded here. Every assumption embedded below is a risk if wrong; the riskiest ones are carried into <code>phase1-handoff.md</code>.</p>
+
+<h2>Constraint table</h2>
+
+<table><thead><tr>
+<th>Constraint</th><th>Type</th><th>Rationale</th><th>Impact if violated</th>
+</tr></thead><tbody>
+<tr>
+<td>Backend implemented in C# on .NET 10</td><td>Technical</td><td>Harbor Mutual's engineering standard and the delivery pod's expertise; the profile fixes the stack.</td><td>Team cannot maintain it; falls outside Harbor's supported runtime and CI images.</td>
+</tr>
+<tr>
+<td>Tests written with xUnit; TDD required</td><td>Technical / Process</td><td>Profile mandates test-first; the dedup rule's correctness is the whole product and must be pinned by tests before code.</td><td>Untested matching logic ships; the safety guarantee (zero wrong merges) becomes unverifiable.</td>
+</tr>
+<tr>
+<td>Persistence is an in-memory store; no database, no migrations in v1</td><td>Technical</td><td>Profile sets <code>database: in-memory</code>. v1 proves the intake and matching behavior; durable storage is a later concern.</td><td>Scope balloons into schema/migration work v1 was never meant to carry; timeline slips.</td>
+</tr>
+<tr>
+<td>Host on Azure App Service with Application Insights</td><td>Technical / Operational</td><td>Harbor Mutual's approved cloud footprint; App Insights is the sanctioned telemetry sink and feeds the audit/observability story.</td><td>Deployment lands outside Harbor's governed environment; telemetry and audit trail have no approved home.</td>
+</tr>
+<tr>
+<td>CI/CD via GitHub Actions</td><td>Technical / Operational</td><td>Profile standard; gates (coverage, review, security) run in the pipeline.</td><td>Quality gates aren't enforced automatically; SOC 2 change-control evidence is lost.</td>
+</tr>
+<tr>
+<td>SOC 2: every intake and match decision writes a structured audit record</td><td>Compliance</td><td>Harbor Mutual is SOC 2 in scope and the last cycle logged 2 claim-integrity exceptions; a uniform decision trail is required to close them.</td><td>Audit exceptions recur; the engagement fails its own success Dimension 4; client-facing compliance risk.</td>
+</tr>
+<tr>
+<td>All changes peer-reviewed; matching/identity/audit changes also pass security review</td><td>Compliance / Process</td><td>Profile requires code review and security review; change approval is peer-review under SOC 2.</td><td>Change-control evidence is incomplete; unreviewed changes to the safety-critical path merge.</td>
+</tr>
+<tr>
+<td>Safety rule: two reports both lacking a policy number must never be merged</td><td>Business / Compliance</td><td>The core danger — merging two distinct losses silently destroys a real claim. With no policy number there is no safe key, so these reports must produce separate claims.</td><td>The single worst outcome of the project occurs: a genuine loss is erased by a wrong merge. Non-waivable.</td>
+</tr>
+<tr>
+<td>Idempotency rule: a repeat of the same loss within the policy window returns the first claim's id</td><td>Business</td><td>The signature behavior Harbor Mutual is buying; it is the mechanism that removes duplicates at the source.</td><td>Duplicates persist; the efficiency and idempotency success criteria cannot be met.</td>
+</tr>
+<tr>
+<td>Same-loss matching uses a 7-day window when a policy number is present</td><td>Business</td><td>Operationally agreed boundary for "same loss" — long enough for call-backs and cross-channel re-reports, short enough to avoid colliding with a genuinely new loss on the same policy.</td><td>Window too wide merges distinct losses on one policy; too narrow lets duplicates through.</td>
+</tr>
+<tr>
+<td>No user-facing UI in v1; consumed by existing channel front-ends via API</td><td>Technical / Scope</td><td><code>project_type: service</code>. Harbor Mutual already owns the phone/web/agent front-ends; the value is the shared intake decision, not new screens.</td><td>Effort diverts to UI Harbor did not ask for; the service contract with existing channels is under-specified.</td>
+</tr>
+<tr>
+<td>Max 400 lines/file, 50 lines/function; immutability; <code>Result&lt;T&gt;</code> for expected failures; no console logging</td><td>Technical / Style</td><td>Profile coding standards; keeps the safety-critical matching logic small, reviewable, and side-effect-free.</td><td>Code review rejects the change; complex matching logic becomes unreviewable and error-prone.</td>
+</tr>
+<tr>
+<td>Delivery cadence follows the SDLC phase gates; sign-off required per phase</td><td>Process / Timeline</td><td>The engagement is run under the <code>claude-code-sdlc</code> harness; Maya Chen signs Discovery/Requirements/Design, Rob Feld signs Foundation.</td><td>Phases advance without evidence or sign-off; SOC 2 change-control and engagement governance break down.</td>
+</tr>
+<tr>
+<td>Branches named <code>spec/NNNN-description</code>; commits <code>type: description</code></td><td>Process</td><td>Profile conventions; ties commits to spec IDs for traceability required by the audit trail.</td><td>Traceability from requirement to code is lost; audit walkthrough cannot follow the thread.</td>
+</tr>
+</tbody></table>
+
+<h2>Assumptions treated as given (each a risk if wrong)</h2>
+<ul>
+<li>FNOL volume stays near ~3,200/month; an in-memory store is adequate for v1 at that scale.</li>
+<li>The three channels can be adapted to call a shared intake API rather than writing claims directly — this integration is available within the engagement window.</li>
+<li>A 7-day window is the correct operational definition of "same loss" when a policy is present; this is confirmed with Priya Nadler's operations team, not assumed by the pod.</li>
+<li>Reports carry enough consistent signal (loss date, loss location, reporter/insured identity) to support safe matching when a policy number is present.</li>
+<li>Durable persistence, cross-region availability, and historical back-fill of existing duplicates are explicitly out of v1 scope.</li>
+</ul>
+</div>
+</div>
+
+<div class="artifact-section" id="phase1-handoff-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🤝</div>
+  <div class="artifact-title">
+    <h3>Phase1 Handoff</h3>
+    <div class="filename">phase1-handoff.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Phase 1 Handoff — Harbor Claims (FNOL Intake)</h1>
+
+<p><strong>From:</strong> Discovery (Phase 0) · <strong>To:</strong> Requirements (Phase 1)</p>
+<p><strong>Date:</strong> 2026-04-03 · <strong>Sponsor:</strong> Priya Nadler · <strong>Owner / signed off by:</strong> Maya Chen</p>
+
+<p>A Phase 1 team should be able to start from this file alone. It packages what Discovery learned, what was decided, what scope to pursue, the questions requirements must answer, and the risks to carry forward.</p>
+
+<h2>Discovery Summary</h2>
+<ul>
+<li>The same loss is reported multiple times — across phone (~55%), web (~30%), and agent portal (~15%) of ~3,200 monthly FNOLs — and every report currently opens a new claim.</li>
+<li>~12% of FNOLs (~384/month) are duplicates of a loss already on file; carrier norm is 4–6%, so Harbor runs about double.</li>
+<li>Duplicates cost ~141 adjuster hours/month (~$78K/year) to reconcile by hand and issue ~210 conflicting claim numbers to policyholders each month.</li>
+<li>~28% of FNOLs arrive with <strong>no policy number</strong>, so policy-keyed matching cannot cover them — and that is exactly where a careless match is most dangerous.</li>
+<li>The root cause is the absence of a shared, safe intake step that decides, <em>before creating a claim</em>, whether a report is a repeat of a loss already on file.</li>
+<li>Two failure modes must be balanced: over-merging two distinct losses (catastrophic, silent claim destruction) vs. leaving a duplicate (costly but recoverable). They are not symmetric — safety wins.</li>
+<li>Harbor Mutual's Q4 2025 SOC 2 assessment logged 2 exceptions tied to inconsistent duplicate/merge decision trails; a uniform audit record is a compliance requirement, not a nice-to-have.</li>
+<li>The stack, quality bar, and conventions are fixed by the profile (.NET 10, xUnit, in-memory store, Azure App Service + App Insights, GitHub Actions, TDD, 80/100% coverage, <code>Result&lt;T&gt;</code>).</li>
+</ul>
+
+<h2>Decisions Made</h2>
+<ul>
+<li><strong>This is a <code>service</code>, not an app.</strong> No UI in v1; the deliverable is a shared intake API the existing three channels call. Rationale: Harbor already owns the front-ends; the value is the shared decision.</li>
+<li><strong>Safety outranks completeness.</strong> The design must make an incorrect merge impossible, accepting that some duplicates may slip rather than risk one wrong merge. Rationale: the two errors are not equally bad.</li>
+<li><strong>Two reports with no policy number are never merged into each other.</strong> With no safe key, they always produce separate claims. Rationale: the no-policy path is where over-merging risk peaks.</li>
+<li><strong>Idempotency is keyed on policy + a 7-day same-loss window.</strong> A repeat within window returns the first claim's id. Rationale: matches operational reality of call-backs and cross-channel re-reports without colliding with genuinely new losses.</li>
+<li><strong>v1 uses an in-memory store.</strong> Durable persistence, back-filling historical duplicates, and cross-region concerns are deferred. Rationale: v1 proves the intake/matching behavior; storage is a later phase.</li>
+<li><strong>Every intake and match decision is audited.</strong> A structured, queryable record is part of the definition of done. Rationale: closes the SOC 2 findings.</li>
+</ul>
+
+<h2>Recommended Scope for Phase 1 (Requirements)</h2>
+<p>Phase 1 should turn the following into testable acceptance criteria (the profile requires every criterion be concretely verifiable — e.g. &quot;the second report of the same loss returns the first claim&#x27;s id&quot;):</p>
+<ul>
+<li>The intake contract: what a channel submits (fields, which are optional — notably policy number), and what comes back (a claim id, whether new or existing, plus the decision outcome).</li>
+<li>The matching rule as explicit, testable behavior across four cases: (a) repeat with policy, in window → return existing id; (b) repeat with policy, outside window → new claim; (c) two reports, no policy number → two claims, never merged; (d) two distinct losses on the same policy in window → not merged.</li>
+<li>The 7-day window semantics: inclusive/exclusive boundary, and what timestamp the window is measured from (loss date vs. report date).</li>
+<li>The audit record's required fields for every intake and match decision.</li>
+<li>Explicit out-of-scope statements to prevent later scope-creep arguments (durable storage, historical de-dup back-fill, UI, cross-channel identity resolution beyond the defined signals).</li>
+</ul>
+
+<h2>Open Questions (carry these IDs into Phase 1)</h2>
+<ul>
+<li><strong>Q-01:</strong> What exact fields define "the same loss" when a policy number is present — is it policy + loss date + loss location, or does reporter/insured identity also factor in? Requirements must pin the match key.</li>
+<li><strong>Q-02:</strong> Is the 7-day window measured from the loss date or from the first report's timestamp? These diverge when a loss is reported days after it happened.</li>
+<li><strong>Q-03:</strong> Is the 7-day window boundary inclusive or exclusive (does a report on exactly day 7 still match)? Needed for the boundary tests.</li>
+<li><strong>Q-04:</strong> When a repeat report within window carries <em>new</em> detail (e.g. the other driver's name), does the existing claim get updated, and if so how is that captured immutably and audited?</li>
+<li><strong>Q-05:</strong> For the no-policy-number case, must the service still record a "possible duplicate" signal for later human review, or does it simply create a separate claim and stop there?</li>
+<li><strong>Q-06:</strong> When a policy number arrives on a <em>later</em> report for a loss first reported without one, should the two be reconciled — and is that in v1 scope or deferred?</li>
+<li><strong>Q-07:</strong> What are the required fields of the SOC 2 audit record, and who is the authority that signs off it satisfies the auditor (Priya Nadler, or Harbor's compliance function)?</li>
+<li><strong>Q-08:</strong> Can all three channels realistically be adapted to call the shared intake API within the engagement window, or does v1 need to support a subset first?</li>
+</ul>
+
+<h2>Risks to Monitor</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Risk</th><th>Probability</th><th>Impact</th><th>Notes</th>
+</tr></thead><tbody>
+<tr>
+<td>R-01</td><td>The matching rule over-merges two distinct losses (esp. the no-policy path)</td><td>Low</td><td>Critical</td><td>The one outcome the project exists to prevent; drive to zero via the safety test corpus. Ties to Q-01, Q-05.</td>
+</tr>
+<tr>
+<td>R-02</td><td>Ambiguity in window semantics (Q-02/Q-03) produces off-by-one errors at the boundary</td><td>Medium</td><td>High</td><td>Resolve in Phase 1 before design; boundary is where both failure modes live.</td>
+</tr>
+<tr>
+<td>R-03</td><td>Available report fields carry too little signal to match safely when policy is absent</td><td>Medium</td><td>High</td><td>If true, the no-policy case may only ever create separate claims — acceptable, but must be a stated decision, not a surprise.</td>
+</tr>
+<tr>
+<td>R-04</td><td>Channels cannot all integrate the shared API within the window (Q-08)</td><td>Medium</td><td>Medium</td><td>May force a phased channel rollout; flag to Priya Nadler early.</td>
+</tr>
+<tr>
+<td>R-05</td><td>In-memory store proves inadequate before durable storage is scoped</td><td>Low</td><td>Medium</td><td>Acceptable for v1 volume; becomes real if go-live is delayed or volume grows.</td>
+</tr>
+<tr>
+<td>R-06</td><td>Audit record misses a field the SOC 2 auditor expects (Q-07)</td><td>Medium</td><td>High</td><td>Confirm required fields with compliance in Phase 1, not at audit time.</td>
+</tr>
+<tr>
+<td>R-07</td><td>Late reconciliation of a policy number onto a policy-less claim (Q-06) is assumed in-scope by the client but deferred by the pod</td><td>Medium</td><td>Medium</td><td>Scope-boundary disagreement risk; settle with Priya Nadler in Phase 1.</td>
+</tr>
+</tbody></table>
+
+<h2>Suggested Starting Point</h2>
+<p>Begin Phase 1 by nailing down the <strong>matching rule as testable behavior</strong> — resolve Q-01, Q-02, and Q-03 with Priya Nadler&#x27;s operations team first, because every downstream requirement, the design, and the safety test corpus all hang off the exact match key and window semantics. Write the four canonical matching cases as acceptance criteria before anything else, then work outward to the intake contract and the audit record.</p>
+</div>
+</div>
+
+  <div class="report-footer">
+    <span>claude-code-sdlc — Phase 0 Report</span>
+    <span>2026-07-23 22:22 UTC</span>
+  </div>
+</main>
+
+<script>
+// Highlight active nav item on scroll
+const sections = document.querySelectorAll('.artifact-section');
+const navLinks = document.querySelectorAll('.sidebar-nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'dark', themeVariables: { primaryColor: '#a78bfa', primaryTextColor: '#e2e8f0', lineColor: '#64748b', secondaryColor: '#1e293b', tertiaryColor: '#0f172a' } });
+</script>
+</body>
+</html>
