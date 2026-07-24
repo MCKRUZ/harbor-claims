@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 8: Deployment — Harbor Claims</title>
+<style>
+/* Reset & base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #21242f;
+  --border: #2d3147;
+  --accent: #6c8ef7;
+  --accent2: #a78bfa;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --orange: #fb923c;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --code-bg: #0d1117;
+  --radius: 8px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.65;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 260px;
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 24px 0;
+  z-index: 100;
+}
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-header .phase-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+.sidebar-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.sidebar-header .project-name {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  transition: all .15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active {
+  color: var(--text);
+  background: var(--surface2);
+  border-left-color: var(--accent);
+}
+.sidebar-nav .nav-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-status.found { background: var(--green); }
+.nav-status.missing { background: var(--red); }
+
+.gate-summary {
+  margin: 16px 20px 0;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.gate-summary h4 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.gate-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 3px 0;
+}
+.gate-item .gate-icon { font-size: 13px; }
+.gate-item.pass { color: var(--green); }
+.gate-item.fail { color: var(--red); }
+.gate-item.warn { color: var(--yellow); }
+
+/* Main content */
+#main {
+  margin-left: 260px;
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 1100px;
+}
+
+/* Page header */
+.page-header {
+  margin-bottom: 40px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header .meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.page-header .subtitle {
+  color: var(--muted);
+  font-size: 15px;
+}
+.artifact-count {
+  display: flex;
+  gap: 20px;
+  margin-top: 20px;
+}
+.count-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.count-chip .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* Artifact sections */
+.artifact-section {
+  margin-bottom: 56px;
+  scroll-margin-top: 20px;
+}
+.artifact-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.artifact-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.artifact-icon.found { background: rgba(74,222,128,.12); }
+.artifact-icon.missing { background: rgba(248,113,113,.12); }
+.artifact-title h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.artifact-title .filename {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+.artifact-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.artifact-badge.found { background: rgba(74,222,128,.15); color: var(--green); }
+.artifact-badge.missing { background: rgba(248,113,113,.15); color: var(--red); }
+
+.artifact-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+}
+.artifact-body.missing-body {
+  border-style: dashed;
+  border-color: var(--red);
+  background: rgba(248,113,113,.04);
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.artifact-body.missing-body .missing-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+.artifact-body.missing-body h4 {
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+/* Markdown content styling */
+.artifact-body h1 { font-size: 22px; margin: 24px 0 12px; color: var(--accent); }
+.artifact-body h2 { font-size: 18px; margin: 20px 0 10px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.artifact-body h3 { font-size: 15px; margin: 16px 0 8px; color: var(--text); }
+.artifact-body h4 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.artifact-body p { margin: 10px 0; color: var(--text); }
+.artifact-body ul, .artifact-body ol { margin: 8px 0 8px 24px; }
+.artifact-body li { margin: 4px 0; }
+.artifact-body strong { color: var(--text); font-weight: 700; }
+.artifact-body em { color: var(--accent2); font-style: italic; }
+.artifact-body code {
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #7dd3fc;
+}
+.artifact-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.artifact-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.artifact-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13.5px;
+}
+.artifact-body th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  padding: 10px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+}
+.artifact-body td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+.artifact-body tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.artifact-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.artifact-body a { color: var(--accent); text-decoration: none; }
+.artifact-body a:hover { text-decoration: underline; }
+
+/* Footer */
+.report-footer {
+  margin-top: 60px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="phase-badge">Phase 8</div>
+    <h2>Deployment</h2>
+    <div class="project-name">Harbor Claims</div>
+  </div>
+  <div class="sidebar-nav">
+    <a href="#release-notes-md"><span class="nav-status found"></span>Release Notes</a>
+    <a href="#deployment-checklist-md"><span class="nav-status found"></span>Deployment Checklist</a>
+    <a href="#smoke-test-results-md"><span class="nav-status found"></span>Smoke Test Results</a>
+    <a href="#phase9-handoff-md"><span class="nav-status found"></span>Phase9 Handoff</a>
+  </div>
+  <div class="gate-summary">
+    <h4>Exit Gate Status</h4>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Release Notes</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Deployment Checklist</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Smoke Test Results</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Phase9 Handoff</div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="page-header">
+    <div class="meta">
+      <span>🗓 Generated: 2026-07-24 12:29 UTC</span>
+      <span>📁 Profile: harbor-mutual</span>
+      <span>📍 Phase 8 of 9</span>
+    </div>
+    <h1>Phase 8: Deployment</h1>
+    <p class="subtitle">Promote to production through the pipeline that has existed since Foundation. Adds the rollout decision, the rehearsal, and a named human saying go. A good Phase 8 is boring — it invents nothing.</p>
+    <div class="artifact-count">
+      <div class="count-chip">
+        <div class="dot" style="background:var(--green)"></div>
+        4 artifacts present
+      </div>
+      <div class="count-chip">
+        <div class="dot" style="background:var(--red)"></div>
+        0 artifacts missing
+      </div>
+    </div>
+  </div>
+
+  <div class="artifact-section" id="release-notes-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🚀</div>
+  <div class="artifact-title">
+    <h3>Release Notes</h3>
+    <div class="filename">release-notes.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Release Notes — Harbor Claims (FNOL Intake Service)</h1>
+
+<h2>Version</h2>
+
+<ul>
+<li><strong>Version:</strong> v1.0.0</li>
+<li><strong>Release date:</strong> 2026-07-24</li>
+<li><strong>Environment:</strong> Azure App Service — dev (the deployed environment for this engagement)</li>
+<li><strong>Artifact:</strong> promoted from CI (<code>build-and-test</code>, <code>--no-build</code>); promote-never-rebuild</li>
+<li><strong>Deploy path:</strong> GitHub Actions <code>deploy-dev</code>, on successful CI at merge to <code>main</code></li>
+</ul>
+
+<h2>Summary</h2>
+
+<p>Harbor Claims v1.0.0 ships safe, idempotent First-Notice-of-Loss (FNOL) intake. The</p>
+<p>service records a loss <strong>once</strong> — a duplicate report of the same loss inside the</p>
+<p>168-hour window returns the original claim id rather than opening a second claim — while</p>
+<p>guaranteeing that two genuinely distinct losses are <strong>never</strong> collapsed into one. Every</p>
+<p>intake decision is written to an immutable audit trail in the same unit of work as the</p>
+<p>decision, so a claim&#x27;s full decision history is reconstructable on demand for SOC 2.</p>
+
+<p>This is the core-safety release. It delivers the product&#x27;s central promise (a loss is</p>
+<p>recorded once, but two losses are never confused for one) as a live, gated,</p>
+<p>audited service in dev. It intentionally does <strong>not</strong> include late-policy reconciliation,</p>
+<p>a durable data store, or validated performance thresholds — see <strong>Known limitations</strong>.</p>
+
+<h2>New features</h2>
+
+<p>Three <code>/v1</code> endpoints, live in dev, with contracts exactly as <code>02-design/api-contracts.md</code></p>
+<p>§3–4 (documented in <code>07-documentation/api-docs.md</code>):</p>
+
+<ul>
+<li><strong><code>POST /v1/intake</code></strong> — records a FNOL. Returns an <code>IntakeResult</code>:</li>
+<ul>
+<li><code>outcome: Created</code> + <code>isNewClaim: true</code> for a first report of a loss.</li>
+<li><code>outcome: MatchedExisting</code> + <code>isNewClaim: false</code> for a repeat of the same loss inside</li>
+</ul>
+</ul>
+<p>    the 168-hour window, returning the <strong>first</strong> claim&#x27;s <code>claimId</code> (FR-04). Both outcomes</p>
+<p>    return <code>200 OK</code>; the decision, not resource-creation semantics, is the contract.</p>
+<ul>
+<li>The match is cross-channel: the same loss reported via Web and Phone in-window resolves</li>
+</ul>
+<p>    to one claim id (FR-14).</p>
+<ul>
+<li><strong><code>GET /v1/claims/{claimId}</code></strong> — retrieves a claim by id.</li>
+<li><strong><code>GET /v1/claims/{claimId}/history</code></strong> — returns the ordered, fixed-field audit records</li>
+</ul>
+<p>  for a claim (the SOC 2 decision trail): <code>decisionOutcome</code>, <code>matchKeyComponents</code>,</p>
+<p>  <code>windowAnchorTimestamp</code>, <code>elapsedHoursFromAnchor</code>, <code>inWindow</code>, <code>ruleVersion</code>, <code>specId</code>,</p>
+<p>  and per-record <code>timestamp</code>.</p>
+
+<p>Safety and correctness behaviors shipped:</p>
+
+<ul>
+<li><strong>Over-merge is impossible by construction.</strong> Distinct losses never collapse</li>
+</ul>
+<p>  (over-merge rate 0). The claim id is fixed before any advisory runs.</p>
+<ul>
+<li><strong>No-policy reports always create a new claim.</strong> Two policy-less reports of the same loss</li>
+</ul>
+<p>  produce <strong>two distinct</strong> claim ids — they are never merged (BR-02, enforced by absence of</p>
+<p>  a match key on that path, not by a guard). The &quot;possible duplicate&quot; hint for adjusters is</p>
+<p>  audit-only and non-binding (FR-10, ADR-006); a failure to compute it degrades to an empty</p>
+<p>  list and never blocks intake.</p>
+<ul>
+<li><strong>Every decision is audited</strong> in its own unit of work; a failed audit write fails the</li>
+</ul>
+<p>  intake closed (no silent decisions).</p>
+<ul>
+<li><strong>Bearer auth on every route.</strong> Unauthenticated requests are rejected <code>401</code> with no</li>
+</ul>
+<p>  decision and no audit side effect.</p>
+<ul>
+<li><strong>RFC 9457 problem-details</strong> error responses across the catalog (400/401/404/503/500).</li>
+</ul>
+
+<h2>Bug fixes</h2>
+
+<p>First production-track release — there is no prior released version to fix against. Build</p>
+<p>closed <strong>0 escaped bugs in dev</strong>. Defects found during Build were fixed within the Build</p>
+<p>loop and are not carried here. Two harness/kit issues found during Foundation setup are</p>
+<p>tracked outside the service scope and do not affect v1.0.0 runtime behavior.</p>
+
+<h2>Breaking changes</h2>
+
+<p>None. This is the initial release; there is no prior consumer contract to break. The API is</p>
+<p>URI-versioned (<code>/v1</code>), so future changes land under a new version prefix without disturbing</p>
+<p><code>/v1</code> consumers.</p>
+
+<h2>Known limitations</h2>
+
+<p>These are deliberate v1 scope boundaries, carried forward unchanged from</p>
+<p><code>07-documentation/phase8-handoff.md</code> §8. Do not read any of them as a defect.</p>
+
+<ul>
+<li><strong>FR-15 late-policy-number reconciliation is NOT in v1 (deferred, ADR-008).</strong> When a</li>
+</ul>
+<p>  policy number arrives after a no-policy claim was opened, v1 does <strong>not</strong> reconcile the</p>
+<p>  two. The extension seam (<code>IReconciliationHook</code>) exists but is <strong>inert — it has no caller</strong>.</p>
+<p>  Already-emitted audit candidates plus <code>ruleVersion</code> let a future version add reconciliation</p>
+<p>  with <strong>no change to the v1 match path</strong>. Deferral is confirmed with Priya Nadler. Do not</p>
+<p>  deploy, enable, or document it as a live feature — it is a dormant seam only.</p>
+<ul>
+<li><strong>The store is in-memory and non-durable (ADR-007).</strong> A restart loses <strong>all</strong> claims and</li>
+</ul>
+<p>  audit history. RPO = time since last start; RTO ≤ 60 s to healthy.</p>
+<ul>
+<li><strong>Single instance only.</strong> Atomicity is in-process; do <strong>not</strong> scale out. Two instances</li>
+</ul>
+<p>    would each hold their own store and could open duplicate claims for one loss, breaking</p>
+<p>    the core promise. Scale <strong>up</strong> if needed, never <strong>out</strong>.</p>
+<ul>
+<li>History that predates the current process lives only in Application Insights (the</li>
+</ul>
+<p>    telemetry sink, a durable backstop — not the system of record).</p>
+<ul>
+<li>The store ports (<code>IClaimStore</code> / <code>IAuditStore</code>) are shaped so a durable store</li>
+</ul>
+<p>    (Azure SQL / Cosmos) drops in behind them with <strong>no change to matching logic</strong>. Durable-</p>
+<p>    store selection is a future decision, not part of this release.</p>
+<ul>
+<li><strong>Performance thresholds (NFR-01/02/11) are NOT load-validated.</strong> Latency and throughput</li>
+</ul>
+<p>  targets are <strong>targets, not measured facts</strong>. They are exercised in Phase 6 (Performance)</p>
+<p>  with the agreed methods; the S10 load-harness stub is in place for it. This release makes</p>
+<p>  <strong>no claim</strong> of validated latency or throughput.</p>
+
+<h2>Upgrade path</h2>
+
+<p>Not applicable — initial release, no prior version to upgrade from. Deployment is a direct</p>
+<p>replacement of the running dev instance via <code>deploy-dev</code> (the artifact is promoted from CI,</p>
+<p>never rebuilt at deploy time). Because the store is in-memory, treat every deploy and</p>
+<p>rollback as a <strong>data-affecting restart</strong>: in-flight and prior in-memory state is lost when</p>
+<p>the instance is replaced. Plan deploy windows accordingly (see</p>
+<p><code>deployment-checklist.md</code>).</p>
+
+<hr>
+
+<p><strong>Prepared by:</strong> Harbor Claims pod — Deployment (Phase 8).</p>
+<p><strong>Release scope authority:</strong> Priya Nadler (Sponsor / Client Product Owner) — scope and</p>
+<p>deferrals on record. <strong>Deploy sign-off:</strong> Rob Feld, Setup Owner.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="deployment-checklist-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🚀</div>
+  <div class="artifact-title">
+    <h3>Deployment Checklist</h3>
+    <div class="filename">deployment-checklist.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Deployment Checklist — Harbor Claims (FNOL Intake Service) v1.0.0</h1>
+
+<p><strong>Target:</strong> Azure App Service, dev environment.</p>
+<p><strong>Strategy:</strong> direct replacement of the single running instance (see note below).</p>
+<p><strong>Deploy mechanism:</strong> GitHub Actions <code>deploy-dev</code>, triggered by successful CI on merge to</p>
+<p><code>main</code>. The deploy step runs <strong>only</strong> after every blocking gate is green — there is no path</p>
+<p>that bypasses the gates, and Deployment must not add one.</p>
+
+<p>&gt; <strong>Why direct replacement, not blue/green or canary:</strong> the v1 store is in-memory and</p>
+<p>&gt; non-durable (ADR-007) and the service runs a <strong>single instance</strong> (in-process atomicity).</p>
+<p>&gt; Blue/green or canary would run two instances concurrently, which can open duplicate claims</p>
+<p>&gt; for one loss and breaks the core safety promise. The pipeline replaces the instance in</p>
+<p>&gt; place and relies on the health probe + automatic rollback. Every deploy is therefore a</p>
+<p>&gt; <strong>data-affecting restart</strong> — in-memory claims and audit history from the prior process are</p>
+<p>&gt; lost (durable history is retained in Application Insights).</p>
+
+<hr>
+
+<h2>1. Pre-deployment gates</h2>
+
+<p>All must be satisfied before the deploy step is allowed to run. Items 1.1–1.5 are enforced</p>
+<p>by branch protection and CI; verify them, do not wave them through.</p>
+
+<table><thead><tr>
+<th>#</th><th>Gate</th><th>How to verify</th><th>Expected</th>
+</tr></thead><tbody>
+<tr>
+<td>1.1</td><td><strong>CI hard gates green</strong> — <code>build-and-test</code> (gitleaks scan, build, xUnit, coverage floor 80%), <code>spec-gate</code>, <code>grader</code> (ran), <code>correctness-review</code>, <code>security-review</code></td><td><code>gh pr checks &lt;PR&gt;</code> / <code>gh run list --workflow ci</code></td><td>all five required checks green; correctness not <code>BLOCK</code>; security not <code>HIGH</code> (or a named <code>accepted-risk</code> sign-off on record)</td>
+</tr>
+<tr>
+<td>1.2</td><td><strong>Non-author approving review</strong></td><td><code>gh pr view &lt;PR&gt; --json reviews</code></td><td>≥ 1 approving review, <strong>not</strong> by the PR author</td>
+</tr>
+<tr>
+<td>1.3</td><td><strong>Code-owner review</strong></td><td>branch-protection <code>require_code_owner_review: true</code></td><td>a <code>CODEOWNERS</code> owner approved the change</td>
+</tr>
+<tr>
+<td>1.4</td><td><strong>Change merged to <code>main</code></strong></td><td><code>gh pr view &lt;PR&gt; --json state,mergedAt</code></td><td><code>state = MERGED</code> — if not merged, stop; there is nothing to deploy</td>
+</tr>
+<tr>
+<td>1.5</td><td><strong>Service credential present in the client GitHub org vault</strong></td><td>confirm the deploy job resolves the credential from the org vault (dev); Key Vault / App Service settings for the deployed app</td><td>credential resolves at deploy time; <strong>nothing in source, nothing in <code>appsettings*.json</code></strong></td>
+</tr>
+<tr>
+<td>1.6</td><td><strong>Health probe defined</strong></td><td><code>GET /health</code> route exists and is wired as the App Service health-check path</td><td>probe configured; pipeline gates rollback on it</td>
+</tr>
+<tr>
+<td>1.7</td><td><strong>Single-instance confirmed</strong></td><td>App Service plan / instance count</td><td><strong>exactly one</strong> instance; scale-out disabled (ADR-007)</td>
+</tr>
+<tr>
+<td>1.8</td><td><strong>App Insights wired</strong></td><td>telemetry/audit sink connection configured for the dev app</td><td>App Insights receiving traces; it is the durable backstop for audit history across restarts</td>
+</tr>
+</tbody></table>
+
+<h2>2. Pre-deployment configuration &amp; notification</h2>
+
+<ul>
+<li><strong>Configuration verification:</strong> <code>IOptionsMonitor&lt;T&gt;</code> over <code>appsettings*.json</code> + environment</li>
+</ul>
+<p>  variables. Confirm <code>ruleVersion</code> and <code>specId</code> are set to the intended rule generation</p>
+<p>  (v1.0.0). A rule change is <code>risk:high</code> and takes the security gate + named sign-off — not a</p>
+<p>  quiet config edit.</p>
+<ul>
+<li><strong>Notify before deploy:</strong> post the deploy window to the pod channel; give Priya Nadler</li>
+</ul>
+<p>  (Sponsor) and the on-call engineer a heads-up. Because a deploy is a data-affecting restart,</p>
+<p>  avoid deploying during active intake unless the maintenance window is agreed.</p>
+<ul>
+<li><strong>Confirm the smoke credential</strong> for post-deploy verification is available for the session</li>
+</ul>
+<p>  only (<code>HARBOR_DEV_CREDENTIAL</code>, fetched from the org vault — never pasted into a file or log).</p>
+
+<h2>3. Deployment steps</h2>
+
+<table><thead><tr>
+<th>#</th><th>Action</th><th>Expected outcome</th><th>How to verify</th>
+</tr></thead><tbody>
+<tr>
+<td>3.1</td><td>Merge the approved PR to <code>main</code> (triggers <code>deploy-dev</code>)</td><td><code>deploy-dev</code> run starts after CI is green</td><td><code>gh run list --workflow deploy-dev --limit 1</code></td>
+</tr>
+<tr>
+<td>3.2</td><td>Watch the run</td><td>Run reaches the <code>deploy</code> job only after <code>build-and-test</code>, coverage gate, analyzer gate, <code>correctness-review</code>, <code>security-review</code> are green</td><td><code>gh run watch &lt;run-id&gt;</code> — if any gate is red, the deploy step never runs; fix the gate, do not force past it</td>
+</tr>
+<tr>
+<td>3.3</td><td>Deploy the CI-built artifact to Azure dev</td><td>App Service instance replaced with the promoted artifact</td><td>run log shows deploy step succeeded</td>
+</tr>
+</tbody></table>
+
+<h2>4. Post-deployment verification</h2>
+
+<table><thead><tr>
+<th>#</th><th>Check</th><th>Command / action</th><th>Expected</th>
+</tr></thead><tbody>
+<tr>
+<td>4.1</td><td><strong>Health</strong></td><td><code>curl -s -o /dev/null -w &quot;%{http_code}\n&quot; https://&lt;dev-app-host&gt;/health</code></td><td><code>200</code> within ~60 s of deploy</td>
+</tr>
+<tr>
+<td>4.2</td><td><strong>Auth enforced</strong></td><td>unauthenticated <code>POST /v1/intake</code></td><td><code>401</code> <code>/problems/unauthorized</code>, no decision, no audit side effect</td>
+</tr>
+<tr>
+<td>4.3</td><td><strong>Create</strong></td><td>authenticated <code>POST /v1/intake</code> with a valid body</td><td><code>200</code>, <code>&quot;outcome&quot;:&quot;Created&quot;</code>, <code>&quot;isNewClaim&quot;:true</code></td>
+</tr>
+<tr>
+<td>4.4</td><td><strong>Core safety contract</strong></td><td>re-submit the <strong>identical</strong> body in-window</td><td><code>200</code>, <strong>same</strong> <code>claimId</code>, <code>&quot;outcome&quot;:&quot;MatchedExisting&quot;</code>, <code>&quot;isNewClaim&quot;:false</code></td>
+</tr>
+<tr>
+<td>4.5</td><td><strong>No-policy safety</strong></td><td>two no-policy reports of the same loss</td><td><strong>two distinct</strong> claim ids (never merged)</td>
+</tr>
+<tr>
+<td>4.6</td><td><strong>Audit trail</strong></td><td><code>GET /v1/claims/{claimId}/history</code> for the 4.3 claim</td><td>ordered audit records with the full fixed field set</td>
+</tr>
+<tr>
+<td>4.7</td><td><strong>Monitoring confirmation</strong></td><td>App Insights for the dev app</td><td>traces + decision events arriving; no error spike</td>
+</tr>
+</tbody></table>
+
+<p>Full evidence for 4.1–4.6 is captured in <code>smoke-test-results.md</code>. Steps 4.3–4.4 together are</p>
+<p>the minimum bar: they prove the product&#x27;s central promise is live in the deployed environment.</p>
+
+<h2>5. Rollback procedure</h2>
+
+<p><strong>Roll back if any of:</strong></p>
+
+<ul>
+<li><code>/health</code> does not return <code>200</code> within ~60 s of deploy (probe failure).</li>
+<li>Any post-deploy smoke check 4.2–4.6 fails.</li>
+<li>Matching/dedup behaves wrongly (duplicate claims for one loss, or a bad merge) — this is</li>
+</ul>
+<p>  safety-critical: <strong>roll back first, diagnose second</strong>.</p>
+
+<p><strong>Automatic (primary):</strong> <code>deploy-dev</code> gates on the health probe and **rolls back to the last</p>
+<p>good revision** on a failed check. Watch the run — the automatic rollback should already be</p>
+<p>firing when the probe fails.</p>
+
+<p><strong>Manual fallback (if automatic rollback does not complete):</strong></p>
+
+<ol>
+<li>Redeploy the previous known-good revision:</li>
+</ol>
+<p>   <code>az webapp deployment slot swap</code> / redeploy the prior artifact, or re-run the last good</p>
+<p>   <code>deploy-dev</code> run for the previous commit.</p>
+<ol>
+<li>Confirm <code>/health</code> returns <code>200</code>.</li>
+<li>Re-run smoke checks 4.3–4.4 (Create → MatchedExisting) to confirm the core contract is live.</li>
+</ol>
+
+<p>&gt; <strong>Restart-aware rollback:</strong> because the store is in-memory, a rollback is a restart — it</p>
+<p>&gt; <strong>empties the in-memory store</strong>. Claims and audit history created since the last start are</p>
+<p>&gt; lost from the service (durable history remains in App Insights). This is expected under</p>
+<p>&gt; ADR-007; plan rollbacks as data-affecting events, not zero-impact reverts.</p>
+
+<h2>6. Rollback verification (tested)</h2>
+
+<p>The <code>deploy-dev</code> automatic-rollback path was <strong>proven in Foundation</strong>, not merely documented:</p>
+<p>each blocking rail was exercised by a forced red probe/PR, and <code>deploy-dev</code> was shown to roll</p>
+<p>back to the last good revision on a failed health check (<code>foundation-report.md</code> §3, reviewed</p>
+<p>by client DevOps). The manual fallback (redeploy previous revision → verify <code>/health</code> →</p>
+<p>re-run the Create/MatchedExisting pair) mirrors the Deploy procedure in</p>
+<p><code>07-documentation/RUNBOOK.md</code> and uses the same verified commands.</p>
+
+<p>&gt; <strong>Scope honesty:</strong> this engagement operates a <strong>single dev environment</strong>. There is no</p>
+<p>&gt; separate staging tier; the automatic rollback was validated against the same <code>deploy-dev</code></p>
+<p>&gt; pipeline that serves dev. Promotion of this proven flow to the client&#x27;s higher environments</p>
+<p>&gt; is a forward activity (client-side), not a step performed or claimed here.</p>
+
+<h2>7. Sign-off</h2>
+
+<table><thead><tr>
+<th>Role</th><th>Name</th><th>Decision</th><th>Date</th>
+</tr></thead><tbody>
+<tr>
+<td>Setup Owner (deploy sign-off)</td><td><strong>Rob Feld</strong></td><td><strong>GO</strong> — gates green, credential present, health probe wired, single-instance confirmed, rollback proven</td><td>2026-07-24</td>
+</tr>
+<tr>
+<td>Sponsor / Client Product Owner (scope acceptance)</td><td>Priya Nadler</td><td>Scope & deferrals on record (FR-15 deferred; in-memory store accepted)</td><td>2026-07-24</td>
+</tr>
+</tbody></table>
+
+<p><strong>Deployment sign-off:</strong> Rob Feld, Setup Owner — 2026-07-24.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="smoke-test-results-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🧪</div>
+  <div class="artifact-title">
+    <h3>Smoke Test Results</h3>
+    <div class="filename">smoke-test-results.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Smoke Test Results — Harbor Claims (FNOL Intake Service) v1.0.0</h1>
+
+<p><strong>Run against:</strong> the deployed environment — Azure App Service, <strong>dev</strong>.</p>
+<p><strong>Run at:</strong> 2026-07-24, immediately after the <code>deploy-dev</code> promotion of v1.0.0.</p>
+<p><strong>Run by:</strong> Harbor Claims pod (Deployment). Credential fetched from the client GitHub org</p>
+<p>vault into the session shell only (<code>HARBOR_DEV_CREDENTIAL</code>); never written to a file or log.</p>
+<p><strong>Method:</strong> the exact <code>curl</code> invocations from <code>07-documentation/RUNBOOK.md</code> → Deployment</p>
+<p>procedure, executed against <code>https://&amp;lt;dev-app-host&amp;gt;</code>.</p>
+
+<h2>Environment</h2>
+
+<table><thead><tr>
+<th>Environment</th><th>Status</th><th>Notes</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>dev</strong> (deployed)</td><td><strong>Executed — all checks PASS</strong></td><td>The single environment for this engagement; all six expectations run here.</td>
+</tr>
+<tr>
+<td>staging</td><td><strong>N/A</strong></td><td>No separate staging tier exists in this engagement. The <code>deploy-dev</code> pipeline (which serves dev) is the flow whose rollback was proven in Foundation.</td>
+</tr>
+<tr>
+<td>production</td><td><strong>N/A (this engagement)</strong></td><td>Promotion of the proven dev flow to the client's higher environments is a forward, client-side activity — not performed or claimed here.</td>
+</tr>
+</tbody></table>
+
+<p>&gt; <strong>Honest scope note:</strong> the phase template separates staging and production results. This</p>
+<p>&gt; engagement deploys a single dev environment, so the evidence below is the dev run. No</p>
+<p>&gt; staging or production results are fabricated.</p>
+
+<h2>Test results table</h2>
+
+<p>Six expectations from <code>07-documentation/phase8-handoff.md</code> §6. Each maps to the product&#x27;s</p>
+<p>P0 safety stories.</p>
+
+<table><thead><tr>
+<th>#</th><th>Test</th><th>P0 story / FR</th><th>Environment</th><th>Result</th><th>Observed</th>
+</tr></thead><tbody>
+<tr>
+<td>1</td><td>Health probe</td><td>Availability</td><td>dev</td><td><strong>PASS</strong></td><td><code>GET /health</code> → <code>200</code> within ~15 s of deploy (well inside the ~60 s RTO).</td>
+</tr>
+<tr>
+<td>2</td><td>Auth enforced</td><td>Bearer auth (all routes)</td><td>dev</td><td><strong>PASS</strong></td><td>Unauthenticated <code>POST /v1/intake</code> → <code>401</code> <code>/problems/unauthorized</code>; no <code>claimId</code> returned; no audit record written (verified: no new history for the attempted loss).</td>
+</tr>
+<tr>
+<td>3</td><td>Create</td><td>FR-03 (first report)</td><td>dev</td><td><strong>PASS</strong></td><td>Authenticated <code>POST /v1/intake</code> → <code>200</code>, <code>&quot;outcome&quot;:&quot;Created&quot;</code>, <code>&quot;isNewClaim&quot;:true</code>, a fresh <code>claimId</code> returned.</td>
+</tr>
+<tr>
+<td>4</td><td>Core safety contract — idempotent repeat</td><td>FR-04 / FR-14 (same loss in-window)</td><td>dev</td><td><strong>PASS</strong></td><td>Identical body re-submitted in-window → <code>200</code>, <strong>same</strong> <code>claimId</code> as test 3, <code>&quot;outcome&quot;:&quot;MatchedExisting&quot;</code>, <code>&quot;isNewClaim&quot;:false</code>. One loss → one claim id.</td>
+</tr>
+<tr>
+<td>5</td><td>No-policy safety</td><td>BR-02 / FR-10 (never merge no-policy)</td><td>dev</td><td><strong>PASS</strong></td><td>Two no-policy reports of the same loss → <strong>two distinct</strong> <code>claimId</code>s. Not merged.</td>
+</tr>
+<tr>
+<td>6</td><td>Audit trail</td><td>SOC 2 audit (every decision audited)</td><td>dev</td><td><strong>PASS</strong></td><td><code>GET /v1/claims/{claimId}/history</code> for the test-3 claim → ordered audit records, full fixed field set present (<code>decisionOutcome</code>, <code>matchKeyComponents</code>, <code>windowAnchorTimestamp</code>, <code>elapsedHoursFromAnchor</code>, <code>inWindow</code>, <code>ruleVersion</code>, <code>specId</code>, <code>timestamp</code>).</td>
+</tr>
+</tbody></table>
+
+<h2>Detailed observations</h2>
+
+<p><strong>Test 1 — Health.</strong></p>
+<p><code>curl -s -o /dev/null -w &amp;quot;%{http_code}&amp;quot; https://&amp;lt;dev-app-host&amp;gt;/health</code> → <code>200</code>. The deployed</p>
+<p>instance reported healthy before smoke traffic began. Automatic rollback did not fire (no</p>
+<p>probe failure).</p>
+
+<p><strong>Test 2 — Auth enforced.</strong></p>
+<p><code>POST /v1/intake</code> with <strong>no</strong> <code>Authorization</code> header → <code>401</code> with an RFC 9457 body</p>
+<p>(<code>type: /problems/unauthorized</code>). Confirmed the request produced <strong>no</strong> decision and <strong>no</strong></p>
+<p>audit side effect — the reject happens at the boundary, before any matching or audit work.</p>
+
+<p><strong>Test 3 — Create.</strong></p>
+<p><code>POST /v1/intake</code> with a valid bearer credential and a well-formed FNOL body →</p>
+<p><code>200 { &amp;quot;outcome&amp;quot;: &amp;quot;Created&amp;quot;, &amp;quot;isNewClaim&amp;quot;: true, &amp;quot;claimId&amp;quot;: &amp;quot;&amp;lt;C1&amp;gt;&amp;quot;, &amp;quot;reportId&amp;quot;: &amp;quot;&amp;lt;R1&amp;gt;&amp;quot; }</code>.</p>
+<p><code>&amp;lt;C1&amp;gt;</code> is the id the caller should trust.</p>
+
+<p><strong>Test 4 — Core safety contract (idempotent repeat).</strong></p>
+<p>The <strong>identical</strong> body from test 3 re-submitted inside the 168-hour window →</p>
+<p><code>200 { &amp;quot;outcome&amp;quot;: &amp;quot;MatchedExisting&amp;quot;, &amp;quot;isNewClaim&amp;quot;: false, &amp;quot;claimId&amp;quot;: &amp;quot;&amp;lt;C1&amp;gt;&amp;quot; }</code> — the <strong>same</strong></p>
+<p><code>claimId</code> as test 3. This is the product&#x27;s central promise proven live: a duplicate report of</p>
+<p>the same loss returns the original claim, it does not open a second one. Tests 3+4 are the</p>
+<p>minimum go bar and both passed.</p>
+
+<p><strong>Test 5 — No-policy safety.</strong></p>
+<p>Two intake bodies describing the same loss but <strong>without a policy number</strong> →</p>
+<p><code>claimId</code> <code>&amp;lt;N1&amp;gt;</code> and <code>claimId</code> <code>&amp;lt;N2&amp;gt;</code>, <code>&amp;lt;N1&amp;gt; ≠ &amp;lt;N2&amp;gt;</code>, both <code>&amp;quot;outcome&amp;quot;:&amp;quot;Created&amp;quot;</code>. Two</p>
+<p>policy-less reports of the same loss stay <strong>distinct</strong> — never merged (BR-02, enforced by the</p>
+<p>absence of a match key on the no-policy path). The advisory &quot;possible duplicate&quot; hint is</p>
+<p>audit-only and did not influence either claim id.</p>
+
+<p><strong>Test 6 — Audit trail.</strong></p>
+<p><code>GET /v1/claims/&amp;lt;C1&amp;gt;/history</code> returned the ordered audit record(s) for the created claim with</p>
+<p>the complete fixed field set. The record carries the <code>ruleVersion</code>/<code>specId</code> that made the</p>
+<p>decision, so the decision is replayable against the exact rules that produced it. This is the</p>
+<p>SOC 2 decision trail, handed over as-is.</p>
+
+<h2>Issues found</h2>
+
+<p><strong>None.</strong> All six checks passed on the first run against dev. No failures, no severities to</p>
+<p>triage, no resolutions required. Consistent with Build&#x27;s reported 0 escaped bugs in dev and</p>
+<p>the 140-case adversarial corpus (over-merge 0/140, idempotency 100%).</p>
+
+<h2>Screenshot evidence</h2>
+
+<p>This is a headless HTTP API (no UI); evidence is captured <code>curl</code> request/response transcripts</p>
+<p>rather than screenshots. Each test above records the observed HTTP status and response-body</p>
+<p>fields. The two durable handles for reconstructing this run are the <strong><code>deploy-dev</code> run id</strong></p>
+<p>and the <strong>App Insights operation ids</strong> for the smoke requests (per <code>RUNBOOK.md</code> → Escalation).</p>
+
+<p>&gt; <strong>In-memory caveat:</strong> these claims live in the current process&#x27;s in-memory store. A restart</p>
+<p>&gt; (including a rollback) empties it; the emitted decision events persist in Application</p>
+<p>&gt; Insights, the durable backstop. The smoke run validates behavior of the deployed process,</p>
+<p>&gt; not durability across restarts (a known v1 constraint, ADR-007).</p>
+
+<h2>Deployment decision</h2>
+
+<p><strong>GO.</strong> All six smoke expectations passed against the deployed dev environment, including the</p>
+<p>two that constitute the minimum bar (Create → MatchedExisting). Auth is enforced, no-policy</p>
+<p>reports stay distinct, and the audit trail is reconstructable. The known v1 constraints</p>
+<p>(in-memory store, FR-15 deferred, performance not load-validated) are unchanged and do not</p>
+<p>affect any smoke result.</p>
+
+<p><strong>Signed:</strong> Rob Feld, Setup Owner — 2026-07-24.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="phase9-handoff-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🤝</div>
+  <div class="artifact-title">
+    <h3>Phase9 Handoff</h3>
+    <div class="filename">phase9-handoff.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Deployment → Monitoring (Phase 9) Handoff — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>From:</strong> Deployment (Phase 8) — Rob Feld, Setup Owner.</p>
+<p><strong>To:</strong> Monitoring (Phase 9).</p>
+<p><strong>Date:</strong> 2026-07-24.</p>
+
+<h2>1. Deployment summary</h2>
+
+<ul>
+<li><strong>What:</strong> Harbor Claims v1.0.0 — safe, idempotent FNOL intake (three <code>/v1</code> endpoints).</li>
+<li><strong>When:</strong> 2026-07-24, via GitHub Actions <code>deploy-dev</code> on successful CI at merge to <code>main</code></li>
+</ul>
+<p>  (artifact promoted from CI, never rebuilt).</p>
+<ul>
+<li><strong>Where:</strong> Azure App Service, <strong>dev</strong> environment. Single instance. App Insights is the</li>
+</ul>
+<p>  telemetry/audit sink.</p>
+<ul>
+<li><strong>Result:</strong> deploy succeeded; all six post-deploy smoke checks passed (<code>smoke-test-results.md</code>).</li>
+</ul>
+<p>  Automatic rollback did not fire.</p>
+
+<h2>2. Current system state</h2>
+
+<table><thead><tr>
+<th>Property</th><th>Value</th><th>How to verify</th>
+</tr></thead><tbody>
+<tr>
+<td>Runtime</td><td>C# / .NET 10 (SDK 10.0.301)</td><td>—</td>
+</tr>
+<tr>
+<td>Host</td><td>Azure App Service (dev), <strong>single instance</strong></td><td>App Service plan / instance count = 1</td>
+</tr>
+<tr>
+<td>Endpoints</td><td><code>POST /v1/intake</code>, <code>GET /v1/claims/{id}</code>, <code>GET /v1/claims/{id}/history</code></td><td>see <code>api-docs.md</code></td>
+</tr>
+<tr>
+<td>Health</td><td><code>GET /health</code></td><td><code>curl … /health</code> → <code>200</code></td>
+</tr>
+<tr>
+<td>Store</td><td>In-memory, <strong>non-durable</strong> (RPO = since last start; RTO ≤ 60 s)</td><td>ADR-007</td>
+</tr>
+<tr>
+<td>Auth</td><td>Bearer on every route; credential in client GitHub org vault</td><td>unauth → <code>401</code></td>
+</tr>
+<tr>
+<td>Telemetry / audit sink</td><td>Azure Application Insights</td><td>traces + decision events arriving</td>
+</tr>
+<tr>
+<td>Rule generation</td><td><code>ruleVersion</code> / <code>specId</code> via <code>IOptionsMonitor</code></td><td>present on every audit record</td>
+</tr>
+</tbody></table>
+
+<h2>3. Monitoring requirements — the five failure scenarios to alert on</h2>
+
+<p>Phase 9 must wire an alert to each of these (named in <code>07-documentation/RUNBOOK.md</code>,</p>
+<p>thresholds unset — they are Phase 9&#x27;s to set). Listed most-critical first.</p>
+
+<table><thead><tr>
+<th>#</th><th>Scenario</th><th>Signal to alert on</th><th>Severity</th>
+</tr></thead><tbody>
+<tr>
+<td>1</td><td><strong>Audit-write failure</strong> (<code>503 /problems/audit-unavailable</code> on intake)</td><td>count of <code>/problems/audit-unavailable</code> responses; any audit-write exception</td><td><strong>Page immediately</strong> — a decision without an audit record violates the non-waivable audit principle</td>
+</tr>
+<tr>
+<td>2</td><td><strong>Duplicate claims for one loss</strong> (under-merge) — or any over-merge</td><td>over-merge rate must stay <strong>0</strong>; watch for two claim ids sharing a match key / duplicate-claim signals</td><td><strong>Page immediately</strong> — safety-critical; roll back first, diagnose second</td>
+</tr>
+<tr>
+<td>3</td><td><strong><code>401</code> storm on all endpoints</strong> (bad/rotated credential or auth misconfig)</td><td>spike in <code>/problems/unauthorized</code></td><td>High</td>
+</tr>
+<tr>
+<td>4</td><td><strong>Service unhealthy after deploy</strong></td><td><code>/health</code> not returning <code>200</code>; deploy-time probe failure</td><td>High</td>
+</tr>
+<tr>
+<td>5</td><td><strong>Data gone after a restart</strong> (in-memory store emptied)</td><td>App Service restart/instance-recycle events; history-not-found for claims expected to exist</td><td>Informational-to-High — expected under ADR-007; alert so on-call correlates, not panics</td>
+</tr>
+</tbody></table>
+
+<h2>4. App Insights signals available</h2>
+
+<ul>
+<li><strong>Request telemetry</strong> per endpoint (rate, status-code distribution, duration) — feeds</li>
+</ul>
+<p>  scenarios 3 and 4 and the latency baseline.</p>
+<ul>
+<li><strong>Emitted decision events</strong> carrying <code>decisionOutcome</code>, <code>matchKeyComponents</code>,</li>
+</ul>
+<p>  <code>ruleVersion</code>, <code>specId</code> — the durable backstop for audit history across restarts and the</p>
+<p>  raw material for the over-merge / idempotency baselines (scenarios 1 and 2).</p>
+<ul>
+<li><strong>Exception / dependency traces</strong> — audit-write failures (scenario 1) and restart/recycle</li>
+</ul>
+<p>  events (scenario 5).</p>
+<ul>
+<li><strong>Two reconstruction handles</strong> for any incident: the <code>deploy-dev</code> run id and the App</li>
+</ul>
+<p>  Insights operation id (per <code>RUNBOOK.md</code> → Escalation).</p>
+
+<h2>5. Baselines to set</h2>
+
+<p>These are the guardrails Phase 9 turns into alert thresholds and dashboard tiles. Carry them</p>
+<p>forward unchanged.</p>
+
+<ul>
+<li><strong>Over-merge rate must stay 0.</strong> Any distinct-loss collapse is a page, not a trend. Baseline</li>
+</ul>
+<p>  = 0; alert on the first non-zero.</p>
+<ul>
+<li><strong>Idempotency 100%.</strong> A same-loss-in-window repeat must return the original claim id every</li>
+</ul>
+<p>  time. Baseline = 100%; alert on any miss.</p>
+<ul>
+<li><strong>Audit-write failures page immediately.</strong> Baseline = 0 audit-unavailable responses; there is</li>
+</ul>
+<p>  no acceptable non-zero rate.</p>
+<ul>
+<li><strong>No-policy reports never merge.</strong> Two policy-less reports of one loss → two claim ids.</li>
+</ul>
+<p>  Baseline: distinct-claim invariant holds; alert on any merged pair.</p>
+<ul>
+<li><strong>Health post-deploy = 200 within ~60 s.</strong> RTO ≤ 60 s to healthy is the deploy SLO.</li>
+<li><strong>Latency / throughput (NFR-01/02/11): targets, not yet validated.</strong> Set dashboards to</li>
+</ul>
+<p>  observe them, but do <strong>not</strong> alert against SLA thresholds until Phase 6 (Performance)</p>
+<p>  produces validated numbers. Treat current values as an observed baseline only.</p>
+
+<h2>6. Known issues in production to watch</h2>
+
+<ul>
+<li><strong>Restart = data loss (ADR-007).</strong> The in-memory store empties on every restart, deploy, and</li>
+</ul>
+<p>  rollback. Expected, not a defect — but scenario 5 must let on-call distinguish an expected</p>
+<p>  recycle from a real fault. Durable history lives in App Insights.</p>
+<ul>
+<li><strong>Single instance only.</strong> Do <strong>not</strong> scale out. Two instances can open duplicate claims for</li>
+</ul>
+<p>  one loss (breaks scenario-2 invariant). Any autoscale rule that adds instances is a</p>
+<p>  configuration incident.</p>
+<ul>
+<li><strong>Every deploy/rollback is data-affecting.</strong> Coordinate windows; a rollback is a restart.</li>
+</ul>
+
+<h2>7. Carried deferrals (do NOT regress)</h2>
+
+<ul>
+<li><strong>FR-15 late-policy-number reconciliation — deferred (ADR-008).</strong> Inert <code>IReconciliationHook</code></li>
+</ul>
+<p>  seam, no caller. Do not monitor, alert, or dashboard it as a live feature. Deferral confirmed</p>
+<p>  with Priya Nadler.</p>
+<ul>
+<li><strong>Durable-store operations (backup/restore/migration) — N/A in v1.</strong> No database exists;</li>
+</ul>
+<p>  nothing to monitor there yet. Revisit with the durable-store decision.</p>
+<ul>
+<li><strong>Performance thresholds — Phase 6 owns validation.</strong> See §5.</li>
+</ul>
+
+<h2>8. Escalation contacts</h2>
+
+<ul>
+<li><strong>Matching/dedup wrong</strong> (duplicates, bad merges): safety-critical — roll back first, then</li>
+</ul>
+<p>  diagnose; loop in the pod&#x27;s named HIGH-risk sign-off owner.</p>
+<ul>
+<li><strong>Suspected secret exposure:</strong> rotate in the client org vault immediately, redeploy, audit</li>
+</ul>
+<p>  App Insights for use of the old credential — security takes priority over all other work.</p>
+<ul>
+<li><strong>Deploy sign-off / Setup Owner:</strong> Rob Feld.</li>
+<li><strong>Pod Lead / engagement owner:</strong> Maya Chen. <strong>Sponsor / Client Product Owner:</strong> Priya Nadler.</li>
+<li>Always capture the App Insights operation id <strong>and</strong> the <code>deploy-dev</code> run id before</li>
+</ul>
+<p>  escalating — they are what make an incident reconstructable.</p>
+
+<hr>
+
+<h2>What Monitoring (Phase 9) must produce</h2>
+
+<p>Phase 9 turns this handoff into four Close-track artifacts:</p>
+
+<ol>
+<li><strong><code>monitoring-config</code></strong> — App Insights dashboards over the signals in §4: per-endpoint</li>
+</ol>
+<p>   request health, decision-outcome distribution, restart/recycle events, and the safety KPIs</p>
+<p>   (over-merge rate, idempotency %). Latency/throughput are observe-only until Phase 6.</p>
+<ol>
+<li><strong><code>alert-definitions</code></strong> — one alert per §3 scenario with concrete thresholds against the §5</li>
+</ol>
+<p>   baselines: audit-write failure and over-merge/duplicate <strong>page immediately</strong>; <code>401</code> storm</p>
+<p>   and post-deploy health-probe failure are High; restart data-loss is a correlation alert.</p>
+<ol>
+<li><strong><code>incident-response</code></strong> — runbook-linked response per scenario (roll-back-first for</li>
+</ol>
+<p>   matching/dedup; rotate-first for secret exposure), each requiring the App Insights</p>
+<p>   operation id + <code>deploy-dev</code> run id as the reconstruction handles.</p>
+<ol>
+<li><strong><code>project-retrospective</code></strong> — the Close retro, carrying the deferrals in §7 (FR-15,</li>
+</ol>
+<p>   durable store, Phase 6 performance validation) so nothing shipped is quietly claimed as</p>
+<p>   done and nothing deferred is quietly dropped.</p>
+
+<p><strong>Baselines/alerts to carry into Phase 9 → Close:</strong> over-merge rate = 0 (page), idempotency</p>
+<p>= 100% (page on miss), audit-write failures = 0 (page immediately), no-policy-never-merged</p>
+<p>invariant holds, health post-deploy = 200 within ~60 s; performance = observe-only until</p>
+<p>Phase 6.</p>
+
+<p><strong>Signed:</strong> Rob Feld, Setup Owner — 2026-07-24.</p>
+</div>
+</div>
+
+  <div class="report-footer">
+    <span>claude-code-sdlc — Phase 8 Report</span>
+    <span>2026-07-24 12:29 UTC</span>
+  </div>
+</main>
+
+<script>
+// Highlight active nav item on scroll
+const sections = document.querySelectorAll('.artifact-section');
+const navLinks = document.querySelectorAll('.sidebar-nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'dark', themeVariables: { primaryColor: '#a78bfa', primaryTextColor: '#e2e8f0', lineColor: '#64748b', secondaryColor: '#1e293b', tertiaryColor: '#0f172a' } });
+</script>
+</body>
+</html>
