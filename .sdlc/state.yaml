@@ -3,8 +3,8 @@ profile_id: harbor-mutual
 project_name: Harbor Claims
 created_at: '2026-07-23T22:12:53.009249+00:00'
 project_type: service
-current_phase: '2'
-phase_name: design
+current_phase: '3'
+phase_name: foundation
 phases:
   '0':
     name: discovery
@@ -41,16 +41,32 @@ phases:
       requirements.md: sha256:5b5485d35755ad50
   '2':
     name: design
-    status: active
+    status: completed
     entered_at: '2026-07-24T11:48:46.246832+00:00'
-    completed_at: null
-    gate_results: {}
+    completed_at: '2026-07-24T12:01:07.091642+00:00'
+    gate_results: &id003
+      passed: 10
+      failed: 4
+      manual: 1
+      signed_off_by: Maya Chen
     artifacts: []
-    artifact_checksums: {}
+    artifact_checksums:
+      adr-registry.md: sha256:1dbbab4cd38c7a18
+      adrs/ADR-001-match-key-model-and-index.md: sha256:d19324d59bec18c7
+      adrs/ADR-002-atomic-compare-and-insert-concurrency.md: sha256:0c67289d85f05c07
+      adrs/ADR-003-deterministic-window-computation.md: sha256:48df22d6e2eb86ae
+      adrs/ADR-004-append-only-claim-aggregate.md: sha256:86397ec2b088b7a0
+      adrs/ADR-005-audit-in-decision-unit-of-work.md: sha256:a1f7b13d80d459a6
+      adrs/ADR-006-no-policy-advisory-audit-only.md: sha256:3638798b7b367ae1
+      adrs/ADR-007-in-memory-store-behind-interface.md: sha256:23a7cd49dff7cff1
+      adrs/ADR-008-late-reconciliation-extension-seam.md: sha256:40c46ea37104f78a
+      api-contracts.md: sha256:686aa08aabd0bf55
+      design-doc.md: sha256:692ebb97cfb40a48
+      phase3-handoff.md: sha256:6011c5731410c1e1
   '3':
     name: foundation
-    status: pending
-    entered_at: null
+    status: active
+    entered_at: '2026-07-24T12:01:07.091642+00:00'
     completed_at: null
     gate_results: {}
     artifacts: []
@@ -104,3 +120,7 @@ history:
   to: '2'
   at: '2026-07-24T11:48:46.246832+00:00'
   gate_results: *id002
+- from: '2'
+  to: '3'
+  at: '2026-07-24T12:01:07.091642+00:00'
+  gate_results: *id003
