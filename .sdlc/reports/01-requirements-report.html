@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 1: Requirements — Harbor Claims</title>
+<style>
+/* Reset & base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #21242f;
+  --border: #2d3147;
+  --accent: #6c8ef7;
+  --accent2: #a78bfa;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --orange: #fb923c;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --code-bg: #0d1117;
+  --radius: 8px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.65;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 260px;
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 24px 0;
+  z-index: 100;
+}
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-header .phase-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+.sidebar-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.sidebar-header .project-name {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  transition: all .15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active {
+  color: var(--text);
+  background: var(--surface2);
+  border-left-color: var(--accent);
+}
+.sidebar-nav .nav-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-status.found { background: var(--green); }
+.nav-status.missing { background: var(--red); }
+
+.gate-summary {
+  margin: 16px 20px 0;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.gate-summary h4 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.gate-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 3px 0;
+}
+.gate-item .gate-icon { font-size: 13px; }
+.gate-item.pass { color: var(--green); }
+.gate-item.fail { color: var(--red); }
+.gate-item.warn { color: var(--yellow); }
+
+/* Main content */
+#main {
+  margin-left: 260px;
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 1100px;
+}
+
+/* Page header */
+.page-header {
+  margin-bottom: 40px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header .meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.page-header .subtitle {
+  color: var(--muted);
+  font-size: 15px;
+}
+.artifact-count {
+  display: flex;
+  gap: 20px;
+  margin-top: 20px;
+}
+.count-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.count-chip .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* Artifact sections */
+.artifact-section {
+  margin-bottom: 56px;
+  scroll-margin-top: 20px;
+}
+.artifact-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.artifact-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.artifact-icon.found { background: rgba(74,222,128,.12); }
+.artifact-icon.missing { background: rgba(248,113,113,.12); }
+.artifact-title h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.artifact-title .filename {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+.artifact-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.artifact-badge.found { background: rgba(74,222,128,.15); color: var(--green); }
+.artifact-badge.missing { background: rgba(248,113,113,.15); color: var(--red); }
+
+.artifact-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+}
+.artifact-body.missing-body {
+  border-style: dashed;
+  border-color: var(--red);
+  background: rgba(248,113,113,.04);
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.artifact-body.missing-body .missing-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+.artifact-body.missing-body h4 {
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+/* Markdown content styling */
+.artifact-body h1 { font-size: 22px; margin: 24px 0 12px; color: var(--accent); }
+.artifact-body h2 { font-size: 18px; margin: 20px 0 10px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.artifact-body h3 { font-size: 15px; margin: 16px 0 8px; color: var(--text); }
+.artifact-body h4 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.artifact-body p { margin: 10px 0; color: var(--text); }
+.artifact-body ul, .artifact-body ol { margin: 8px 0 8px 24px; }
+.artifact-body li { margin: 4px 0; }
+.artifact-body strong { color: var(--text); font-weight: 700; }
+.artifact-body em { color: var(--accent2); font-style: italic; }
+.artifact-body code {
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #7dd3fc;
+}
+.artifact-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.artifact-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.artifact-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13.5px;
+}
+.artifact-body th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  padding: 10px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+}
+.artifact-body td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+.artifact-body tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.artifact-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.artifact-body a { color: var(--accent); text-decoration: none; }
+.artifact-body a:hover { text-decoration: underline; }
+
+/* Footer */
+.report-footer {
+  margin-top: 60px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="phase-badge">Phase 1</div>
+    <h2>Requirements</h2>
+    <div class="project-name">Harbor Claims</div>
+  </div>
+  <div class="sidebar-nav">
+    <a href="#requirements-md"><span class="nav-status found"></span>Requirements</a>
+    <a href="#non-functional-requirements-md"><span class="nav-status found"></span>Non-Functional Requirements</a>
+    <a href="#epics-md"><span class="nav-status found"></span>Epics</a>
+    <a href="#phase2-handoff-md"><span class="nav-status found"></span>Phase2 Handoff</a>
+  </div>
+  <div class="gate-summary">
+    <h4>Exit Gate Status</h4>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Requirements</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Non-Functional Requirements</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Epics</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Phase2 Handoff</div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="page-header">
+    <div class="meta">
+      <span>🗓 Generated: 2026-07-24 11:48 UTC</span>
+      <span>📁 Profile: harbor-mutual</span>
+      <span>📍 Phase 1 of 9</span>
+    </div>
+    <h1>Phase 1: Requirements</h1>
+    <p class="subtitle">Decompose the problem into functional and non-functional requirements with user stories and acceptance criteria.</p>
+    <div class="artifact-count">
+      <div class="count-chip">
+        <div class="dot" style="background:var(--green)"></div>
+        4 artifacts present
+      </div>
+      <div class="count-chip">
+        <div class="dot" style="background:var(--red)"></div>
+        0 artifacts missing
+      </div>
+    </div>
+  </div>
+
+  <div class="artifact-section" id="requirements-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Requirements</h3>
+    <div class="filename">requirements.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Requirements — Harbor Claims (FNOL Intake)</h1>
+
+<p><strong>Phase:</strong> Requirements (Phase 1) · <strong>Date:</strong> 2026-07-24 · <strong>Sponsor:</strong> Priya Nadler · <strong>Owner:</strong> Maya Chen</p>
+<p><strong>Traces to:</strong> Phase 0 <code>problem-statement.md</code>, <code>success-criteria.md</code>, <code>constraints.md</code>, <code>phase1-handoff.md</code></p>
+
+<p>This document decomposes the Discovery problem statement into verifiable functional requirements, the business rules that govern the safety-critical matching behavior, and the traceability from every P0/P1 requirement back to a Phase 0 stakeholder pain. Non-functional requirements live in <code>non-functional-requirements.md</code>; epics in <code>epics.md</code>. No document intake was performed in Phase 0, so no Source Document column appears below — the source of every requirement is the Discovery interview and its artifacts.</p>
+
+<h2>Summary</h2>
+
+<table><thead><tr>
+<th>Domain</th><th>P0</th><th>P1</th><th>P2</th><th>P3</th><th>Total</th>
+</tr></thead><tbody>
+<tr>
+<td>Intake Contract</td><td>3</td><td>0</td><td>0</td><td>0</td><td>3</td>
+</tr>
+<tr>
+<td>Matching & Deduplication</td><td>5</td><td>0</td><td>0</td><td>0</td><td>5</td>
+</tr>
+<tr>
+<td>No-Policy Safety</td><td>1</td><td>1</td><td>0</td><td>0</td><td>2</td>
+</tr>
+<tr>
+<td>Claim Report History</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td>
+</tr>
+<tr>
+<td>Audit Trail</td><td>1</td><td>1</td><td>0</td><td>0</td><td>2</td>
+</tr>
+<tr>
+<td>Channel Support</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td>
+</tr>
+<tr>
+<td>Late Reconciliation</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td><td><strong>10</strong></td><td><strong>5</strong></td><td><strong>0</strong></td><td><strong>1</strong></td><td><strong>16</strong></td>
+</tr>
+</tbody></table>
+
+<p>Priority key: <strong>P0</strong> launch blocker · <strong>P1</strong> core value · <strong>P2</strong> enhances · <strong>P3</strong> future.</p>
+
+<h2>Functional Requirements</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Requirement</th><th>Priority</th><th>Domain</th><th>Source</th>
+</tr></thead><tbody>
+<tr>
+<td>FR-01</td><td>The system SHALL accept a structured FNOL intake request and return a single claim id plus a decision outcome.</td><td>P0</td><td>Intake Contract</td><td>Discovery interview</td>
+</tr>
+<tr>
+<td>FR-02</td><td>The system SHALL validate every intake request at the boundary and reject malformed requests with field-level errors, creating no claim.</td><td>P0</td><td>Intake Contract</td><td>Discovery interview</td>
+</tr>
+<tr>
+<td>FR-03</td><td>The system SHALL return, with every accepted request, the decision outcome (<code>Created</code> / <code>MatchedExisting</code>) and whether the claim is new or pre-existing.</td><td>P0</td><td>Intake Contract</td><td>Persona: Tomás Ellery</td>
+</tr>
+<tr>
+<td>FR-04</td><td>The system SHALL, on a repeat report of the same loss where a policy number is present and the report falls within the same-loss window, return the first claim's id without creating a new claim.</td><td>P0</td><td>Matching & Deduplication</td><td>Success Dimension 2</td>
+</tr>
+<tr>
+<td>FR-05</td><td>The system SHALL, on a report matching an existing claim's match key but arriving outside the same-loss window, create a new claim.</td><td>P0</td><td>Matching & Deduplication</td><td>Discovery interview</td>
+</tr>
+<tr>
+<td>FR-06</td><td>The system SHALL determine "same loss" (policy present) from the match key: policy number + loss date + normalized loss location + loss type. No other field participates in the match decision.</td><td>P0</td><td>Matching & Deduplication</td><td>Q-01</td>
+</tr>
+<tr>
+<td>FR-07</td><td>The system SHALL measure the same-loss window as 168 hours (7 days), anchored on the first accepted report's server timestamp, inclusive of the 168-hour boundary.</td><td>P0</td><td>Matching & Deduplication</td><td>Q-02, Q-03</td>
+</tr>
+<tr>
+<td>FR-08</td><td>The system SHALL create a separate claim when two reports share a policy number and fall within the window but differ on loss date, normalized location, or loss type.</td><td>P0</td><td>Matching & Deduplication</td><td>Success Dimension 1</td>
+</tr>
+<tr>
+<td>FR-09</td><td>The system SHALL create a separate claim for every report that arrives with no policy number, and SHALL never merge two policy-less reports into each other.</td><td>P0</td><td>No-Policy Safety</td><td>Constraint: non-waivable safety rule</td>
+</tr>
+<tr>
+<td>FR-10</td><td>The system SHALL, on the no-policy path, record an advisory "possible duplicate" signal referencing candidate claim ids that share soft signals (loss date + normalized location), without ever influencing the claim id returned.</td><td>P1</td><td>No-Policy Safety</td><td>Q-05</td>
+</tr>
+<tr>
+<td>FR-11</td><td>The system SHALL, when an in-window policy-present repeat carries new detail, append the incoming report as an immutable record to the existing claim and return the unchanged claim id, never editing prior records in place.</td><td>P1</td><td>Claim Report History</td><td>Q-04</td>
+</tr>
+<tr>
+<td>FR-12</td><td>The system SHALL write a structured, queryable audit record for every intake event and every match decision, including rejections.</td><td>P0</td><td>Audit Trail</td><td>Constraint: SOC 2</td>
+</tr>
+<tr>
+<td>FR-13</td><td>The system SHALL allow the full intake history of a claim to be reconstructed from audit records queried by claim id, and each report traced by report id.</td><td>P1</td><td>Audit Trail</td><td>Success Dimension 4 (stretch)</td>
+</tr>
+<tr>
+<td>FR-14</td><td>The system SHALL apply identical matching behavior regardless of channel, record the originating channel on every report, and return the same claim id for an in-window policy-present repeat submitted through a different channel.</td><td>P1</td><td>Channel Support</td><td>Q-08, Success Dimension 2 (stretch)</td>
+</tr>
+<tr>
+<td>FR-15</td><td>Reconciling a later-arriving policy number onto a claim first reported without one is <strong>out of v1 scope</strong>; the design SHALL leave an extension seam for it.</td><td>P3</td><td>Late Reconciliation</td><td>Q-06</td>
+</tr>
+</tbody></table>
+
+<h2>Business Rules</h2>
+
+<p>Behavioral constraints that govern the requirements above. These are invariants, not capabilities — every acceptance criterion must hold them.</p>
+
+<table><thead><tr>
+<th>ID</th><th>Rule</th><th>Rationale</th><th>Non-waivable</th>
+</tr></thead><tbody>
+<tr>
+<td>BR-01</td><td>Over-merging two distinct losses is the highest-severity defect. When evidence to match is absent or ambiguous, the system creates a new claim rather than risk a merge. Safety outranks completeness.</td><td>Constitution Principle 1; Success Dimension 1 (hard fail).</td><td>Yes</td>
+</tr>
+<tr>
+<td>BR-02</td><td>Two reports that both lack a policy number are never merged into each other under any circumstances.</td><td>No safe key exists on the no-policy path; this is where over-merge risk peaks.</td><td>Yes</td>
+</tr>
+<tr>
+<td>BR-03</td><td>The same-loss window is exactly 168 hours, anchored on the first accepted report's server-assigned UTC timestamp, and is inclusive at the 168-hour boundary (a report at elapsed = 168h matches; at 168h + 1s does not).</td><td>Deterministic, service-owned anchor; self-reported loss dates may be approximate. Resolves Q-02, Q-03.</td><td>No</td>
+</tr>
+<tr>
+<td>BR-04</td><td>The match key for a policy-present report is exactly: policy number + loss date (calendar date) + normalized loss location + loss type. Reporter and insured identity do NOT participate in matching.</td><td>An agent and a policyholder can report the same loss; keying on reporter identity would wrongly split a true duplicate. Resolves Q-01.</td><td>No</td>
+</tr>
+<tr>
+<td>BR-05</td><td>A claim and its reports are immutable once written. New detail on a repeat report is appended as a new report record; prior records are never edited in place. Corrections are new records.</td><td>Constitution Principle 5; SOC 2 evidence integrity.</td><td>Yes</td>
+</tr>
+<tr>
+<td>BR-06</td><td>No intake decision — <code>Created</code>, <code>MatchedExisting</code>, or <code>Rejected</code> — may occur without its audit record being written in the same unit of work.</td><td>Constitution Principle 4; closes the SOC 2 exceptions.</td><td>Yes</td>
+</tr>
+</tbody></table>
+
+<h3>Location normalization (supporting definition for BR-04)</h3>
+
+<p>&quot;Normalized loss location&quot; means the loss location reduced to a canonical form before comparison: trimmed, case-folded, whitespace-collapsed, and — where a structured address is supplied — compared on postal code + street line. Free-text-only locations compare on the case-folded, whitespace-collapsed string. Normalization is deterministic and is itself audited (the normalized form is recorded on the audit record) so a match decision can be replayed.</p>
+
+<h2>Error Specifications (P0/P1)</h2>
+
+<p>Each P0/P1 requirement states what it <strong>Accepts</strong>, what it <strong>Returns</strong> on success, and every <strong>Error</strong> case with explicit behavior. Expected failures surface as <code>Result&amp;lt;T&amp;gt;</code> (Constitution Principle 2), never exceptions.</p>
+
+<p><strong>FR-01 — Accept intake request</strong></p>
+<ul>
+<li>Accepts: <code>channel</code>, optional <code>policyNumber</code>, <code>lossDate</code>, <code>lossLocation</code>, <code>lossType</code>, at least one of <code>reporterIdentity</code> / <code>insuredIdentity</code>, optional <code>description</code>. Server assigns <code>reportId</code> and <code>reportTimestamp</code> (UTC).</li>
+<li>Returns: <code>IntakeResult</code> = { <code>claimId</code>, <code>outcome</code> ∈ {Created, MatchedExisting}, <code>isNewClaim</code> (bool), <code>reportId</code> }.</li>
+<li>Errors: malformed body → delegated to FR-02. Duplicate <code>reportId</code> replay (same report submitted twice by a retrying client) → returns the same <code>IntakeResult</code> idempotently, no second decision, one audit record annotated as a replay.</li>
+</ul>
+
+<p><strong>FR-02 — Validate at boundary</strong></p>
+<ul>
+<li>Accepts: a candidate intake request.</li>
+<li>Returns: on valid input, control passes to matching (FR-04+).</li>
+<li>Errors: missing required field (<code>channel</code>, <code>lossDate</code>, <code>lossLocation</code>, <code>lossType</code>, or all identities absent) → <code>Result.ValidationFailure</code> with one field-level message per offending field; no claim created; a <code>Rejected</code> audit record is written (BR-06). <code>lossDate</code> in the future or <code>channel</code> not in {Phone, Web, Agent} → validation failure, same behavior.</li>
+</ul>
+
+<p><strong>FR-03 — Return decision outcome</strong></p>
+<ul>
+<li>Accepts: the outcome of a matching decision.</li>
+<li>Returns: <code>outcome</code> and <code>isNewClaim</code> on the response so an intake agent can tell a caller whether the claim already existed.</li>
+<li>Errors: none beyond FR-01/FR-02; the outcome is always one of the closed set.</li>
+</ul>
+
+<p><strong>FR-04 — Idempotent in-window repeat (policy present)</strong></p>
+<ul>
+<li>Accepts: a valid request whose match key (BR-04) equals an existing claim's and whose elapsed time from that claim's anchor ≤ 168h.</li>
+<li>Returns: <code>{ claimId = existing, outcome = MatchedExisting, isNewClaim = false }</code>.</li>
+<li>Errors: if two such requests race, exactly one claim exists and both return its id (concurrency invariant, see NFR-09); never two claims for one match key in window.</li>
+</ul>
+
+<p><strong>FR-05 — Out-of-window repeat → new claim</strong></p>
+<ul>
+<li>Accepts: a valid request whose match key equals an existing claim's but elapsed time > 168h.</li>
+<li>Returns: <code>{ claimId = new, outcome = Created, isNewClaim = true }</code>.</li>
+<li>Errors: none specific; boundary handling defined by BR-03.</li>
+</ul>
+
+<p><strong>FR-06 — Match key definition</strong></p>
+<ul>
+<li>Accepts: a valid policy-present request.</li>
+<li>Returns: the computed match key used for lookup; the key's components are recorded on the audit record.</li>
+<li>Errors: if <code>policyNumber</code> is absent this rule does not apply — the request follows the no-policy path (FR-09).</li>
+</ul>
+
+<p><strong>FR-07 — Window semantics</strong></p>
+<ul>
+<li>Accepts: an existing claim's anchor timestamp and an incoming report timestamp.</li>
+<li>Returns: <code>inWindow</code> = (incoming − anchor) ≤ 168h, boundary inclusive.</li>
+<li>Errors: clock skew is avoided by using a single server-side UTC clock for both anchor and incoming timestamps (see AQ-03 in the handoff); client-supplied timestamps are never used for the window.</li>
+</ul>
+
+<p><strong>FR-08 — Distinct loss on same policy not merged</strong></p>
+<ul>
+<li>Accepts: a valid request sharing <code>policyNumber</code> with an existing in-window claim but differing on any of loss date / normalized location / loss type.</li>
+<li>Returns: <code>{ claimId = new, outcome = Created, isNewClaim = true }</code>.</li>
+<li>Errors: none; this is the safety-preserving default (BR-01).</li>
+</ul>
+
+<p><strong>FR-09 — No-policy reports never merge</strong></p>
+<ul>
+<li>Accepts: a valid request with <code>policyNumber</code> absent.</li>
+<li>Returns: <code>{ claimId = new, outcome = Created, isNewClaim = true }</code> — always a distinct claim.</li>
+<li>Errors: none. There is no code path by which two policy-less reports return the same claim id (BR-02); this is enforced by a test that must be able to fail.</li>
+</ul>
+
+<p><strong>FR-10 — Possible-duplicate advisory (no-policy path)</strong></p>
+<ul>
+<li>Accepts: a valid policy-less request plus the set of existing claims sharing loss date + normalized location.</li>
+<li>Returns: the claim is still created (FR-09); the audit record carries <code>possibleDuplicateCandidates</code> = the matching claim ids (may be empty). Advisory only.</li>
+<li>Errors: the advisory computation MUST NOT influence the returned claim id; a failure to compute the advisory degrades to an empty candidate list and is logged, never blocking intake.</li>
+</ul>
+
+<p><strong>FR-11 — Immutable append of new detail</strong></p>
+<ul>
+<li>Accepts: an in-window policy-present repeat (FR-04) carrying fields not on the original report.</li>
+<li>Returns: <code>{ claimId = existing, outcome = MatchedExisting, isNewClaim = false }</code>; the new report is appended to the claim's report list.</li>
+<li>Errors: an attempt to mutate an existing report record is a programming error (throws, not a <code>Result</code>) — corrections are always new records (BR-05).</li>
+</ul>
+
+<p><strong>FR-12 — Audit every decision</strong></p>
+<ul>
+<li>Accepts: any intake decision (<code>Created</code>, <code>MatchedExisting</code>, <code>Rejected</code>).</li>
+<li>Returns: a persisted audit record whose required fields are listed below.</li>
+<li>Errors: if the audit record cannot be written, the decision is not committed — no claim is created or matched without its audit record (BR-06); the caller receives a <code>Result</code> failure and the intake may be safely retried.</li>
+</ul>
+
+<p><strong>FR-13 — Reconstruct claim history</strong></p>
+<ul>
+<li>Accepts: a <code>claimId</code>.</li>
+<li>Returns: the ordered set of audit records for that claim, sufficient to reconstruct every report that touched it.</li>
+<li>Errors: unknown <code>claimId</code> → empty result, not an error.</li>
+</ul>
+
+<p><strong>FR-14 — Channel-agnostic behavior</strong></p>
+<ul>
+<li>Accepts: a valid request on any <code>channel</code> ∈ {Phone, Web, Agent}.</li>
+<li>Returns: matching behavior identical to every other channel; <code>channel</code> recorded on the report and audit record.</li>
+<li>Errors: an unrecognized channel is a validation failure (FR-02), not a silent default.</li>
+</ul>
+
+<h3>Required audit-record fields (resolves Q-07)</h3>
+
+<p>Every audit record (FR-12) carries: <code>auditId</code>, <code>reportId</code>, <code>claimId</code>, <code>channel</code>, <code>reporterIdentity</code>, <code>decisionOutcome</code> ∈ {Created, MatchedExisting, Rejected}, <code>policyNumberPresent</code>, <code>matchKeyComponents</code> (policy, loss date, normalized location, loss type), <code>windowAnchorTimestamp</code>, <code>elapsedHoursFromAnchor</code>, <code>inWindow</code>, <code>possibleDuplicateCandidates</code>, <code>rejectionReasons</code> (when Rejected), <code>ruleVersion</code>, <code>specId</code>, and the record&#x27;s own UTC <code>timestamp</code>. <strong>Sign-off authority (Q-07):</strong> Priya Nadler confirms these fields satisfy the SOC 2 auditor&#x27;s expectation for a claim-integrity decision trail; Harbor Mutual&#x27;s compliance function is the escalation backstop if the auditor requests more.</p>
+
+<h2>Traceability Matrix</h2>
+
+<p>Every P0 and P1 requirement links to a Phase 0 stakeholder pain and the success dimension it advances.</p>
+
+<table><thead><tr>
+<th>Requirement</th><th>Phase 0 Pain (persona)</th><th>Success Dimension</th>
+</tr></thead><tbody>
+<tr>
+<td>FR-01</td><td>No shared intake step exists; each channel writes claims directly (Maya Chen).</td><td>Enables all dimensions</td>
+</tr>
+<tr>
+<td>FR-02</td><td>Thin/absent data at intake risks bad decisions (Dana Ruiz).</td><td>D1 Safety</td>
+</tr>
+<tr>
+<td>FR-03</td><td>Tomás cannot tell during a call whether a loss is already on file.</td><td>D2 Idempotency</td>
+</tr>
+<tr>
+<td>FR-04</td><td>Same loss reported twice opens two claims; policyholder gets two numbers (Sam Okafor, Tomás Ellery).</td><td>D2 Idempotency</td>
+</tr>
+<tr>
+<td>FR-05</td><td>A genuinely new loss on a known policy must still open its own claim (Dana Ruiz).</td><td>D1 Safety</td>
+</tr>
+<tr>
+<td>FR-06</td><td>"Which fields mean same loss?" was undefined, risking wrong merges (Maya Chen).</td><td>D1 Safety</td>
+</tr>
+<tr>
+<td>FR-07</td><td>Off-by-one window ambiguity is where both failure modes live (R-02).</td><td>D1 / D2</td>
+</tr>
+<tr>
+<td>FR-08</td><td>Two distinct losses on one policy must never collapse into one (Maya Chen).</td><td>D1 Safety</td>
+</tr>
+<tr>
+<td>FR-09</td><td>~28% of FNOLs arrive with no policy number — the most dangerous path.</td><td>D1 Safety</td>
+</tr>
+<tr>
+<td>FR-10</td><td>Adjusters still want a hint when a policy-less report looks like a duplicate (Dana Ruiz).</td><td>D3 Efficiency</td>
+</tr>
+<tr>
+<td>FR-11</td><td>Call-backs add detail; that detail must not spawn a claim and must not be lost (Dana Ruiz, Sam Okafor).</td><td>D2 Idempotency</td>
+</tr>
+<tr>
+<td>FR-12</td><td>Inconsistent duplicate-closure trail drew 2 SOC 2 exceptions (Priya Nadler, Auditor).</td><td>D4 Auditability</td>
+</tr>
+<tr>
+<td>FR-13</td><td>Auditor wants to reconstruct a claim's intake history without adjuster narrative.</td><td>D4 Auditability</td>
+</tr>
+<tr>
+<td>FR-14</td><td>Agent-plus-policyholder double entry across channels spawns duplicates (Independent Agent).</td><td>D2 Idempotency</td>
+</tr>
+</tbody></table>
+
+<p>FR-15 (P3) is documented for scope clarity and carries no P0/P1 traceability obligation; it advances no v1 success dimension and is deferred by decision (Q-06).</p>
+</div>
+</div>
+
+<div class="artifact-section" id="non-functional-requirements-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Non-Functional Requirements</h3>
+    <div class="filename">non-functional-requirements.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Non-Functional Requirements — Harbor Claims (FNOL Intake)</h1>
+
+<p><strong>Phase:</strong> Requirements (Phase 1) · <strong>Date:</strong> 2026-07-24 · <strong>Sponsor:</strong> Priya Nadler · <strong>Owner:</strong> Maya Chen</p>
+<p><strong>Traces to:</strong> Phase 0 <code>constraints.md</code>, <code>success-criteria.md</code>; profile <code>profile.yaml</code></p>
+
+<p>Every NFR below is quantified, testable, and carries a <strong>Measurement Basis</strong> recording where its threshold came from — <code>Measured</code>, <code>Industry standard</code>, <code>Contractual</code>, or <code>[aspirational — validate Phase 6]</code>. An aspirational threshold is honest, not a failure; each has an agreed Phase 6 measurement method recorded at the end of this document.</p>
+
+<p>Load context for the numbers: current volume is ~3,200 FNOL/month (~107/business-day, ~11/hour, peak well under 1 request/second), synchronous to a phone or web intake flow.</p>
+
+<h2>Performance</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Requirement</th><th>Metric</th><th>Test Method</th><th>Priority</th><th>Measurement Basis</th>
+</tr></thead><tbody>
+<tr>
+<td>NFR-01</td><td>Intake decision latency is low enough to sit inside a live phone/web report flow.</td><td>P95 end-to-end decision latency ≤ 300 ms at 10 concurrent requests</td><td>Load test in CI (in-memory store) asserting P95 ≤ 300 ms over 1,000 requests at concurrency 10</td><td>P0</td><td>Industry standard: interactive API response < 300 ms (Nielsen response-time guidance); exact number <code>[aspirational — validate Phase 6]</code> under production hardware</td>
+</tr>
+<tr>
+<td>NFR-02</td><td>The service sustains throughput far above current peak so an adoption spike cannot degrade intake.</td><td>≥ 20 intake decisions/second sustained with P95 ≤ 500 ms</td><td>Load test asserting sustained 20 req/s for 60 s</td><td>P1</td><td><code>[aspirational — validate Phase 6]</code> — ~100× current peak (~0.2 req/s), headroom target</td>
+</tr>
+</tbody></table>
+
+<h2>Security</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Requirement</th><th>Metric</th><th>Test Method</th><th>Priority</th><th>Measurement Basis</th>
+</tr></thead><tbody>
+<tr>
+<td>NFR-03</td><td>Every intake endpoint requires authenticated, authorized callers (channel front-ends are service clients).</td><td>100% of intake requests require a valid credential; 0 anonymous decisions</td><td>Integration test: unauthenticated request → 401, no claim created, no decision audit</td><td>P0</td><td>Contractual: SOC 2 access control; global security rules</td>
+</tr>
+<tr>
+<td>NFR-04</td><td>Policyholder identity and loss location are classified Confidential and protected in transit.</td><td>100% of traffic over TLS 1.2+; PII never emitted to logs in plaintext</td><td>Config assertion (HSTS, TLS floor) + log-scrub test on a sampled decision</td><td>P0</td><td>Contractual: SOC 2 data classification</td>
+</tr>
+<tr>
+<td>NFR-05</td><td>Any change to matching, identity, or audit code passes security review before merge.</td><td>100% of PRs touching those paths carry a recorded security review</td><td>CI gate on labelled paths; SOC 2 change-control evidence</td><td>P0</td><td>Contractual: <code>profile.yaml require_security_review</code></td>
+</tr>
+<tr>
+<td>NFR-06</td><td>Error responses never leak stack traces, internal paths, or another policyholder's data.</td><td>0 responses containing stack traces / internal identifiers</td><td>Contract test asserting error bodies are field-level messages only</td><td>P0</td><td>Industry standard: OWASP error-handling; global security rules</td>
+</tr>
+</tbody></table>
+
+<h2>Scalability</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Requirement</th><th>Metric</th><th>Test Method</th><th>Priority</th><th>Measurement Basis</th>
+</tr></thead><tbody>
+<tr>
+<td>NFR-07</td><td>The service absorbs 2× current volume without architectural change.</td><td>Correct behavior + P95 ≤ 300 ms at ~6,400 FNOL/month-equivalent load</td><td>Load test at 2× monthly-volume-equivalent rate</td><td>P1</td><td>Measured: current 3,200/month baseline (Phase 0 metrics) + growth allowance</td>
+</tr>
+<tr>
+<td>NFR-08</td><td>The in-memory match set stays bounded — matching only needs claims whose window is still open plus the v1 working set.</td><td>Active match index holds ≤ 1 week of claims (~750) for window checks; full store bounded to v1 retention</td><td>Unit test on index eviction past the 168 h window; memory assertion under sustained load</td><td>P1</td><td>Measured: ~750 claims/week derived from 3,200/month</td>
+</tr>
+</tbody></table>
+
+<h2>Reliability</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Requirement</th><th>Metric</th><th>Test Method</th><th>Priority</th><th>Measurement Basis</th>
+</tr></thead><tbody>
+<tr>
+<td>NFR-09</td><td>Idempotency holds under concurrency: simultaneous identical reports yield exactly one claim.</td><td>0 duplicate claims for one match key under N concurrent identical submissions</td><td>Concurrency test firing N simultaneous identical requests; assert one claim id returned N times</td><td>P0</td><td>Contractual: Success Dimension 2 (100% idempotency)</td>
+</tr>
+<tr>
+<td>NFR-10</td><td>v1 has no durable persistence; this limitation is explicit and bounded, not silent.</td><td>On process restart, RPO = state since last start (data not durable); RTO ≤ 60 s to healthy</td><td>Documented limitation + startup health-probe test; durable store deferred (out of v1 scope)</td><td>P0</td><td>Contractual: Discovery decision (<code>database: in-memory</code>, durability deferred)</td>
+</tr>
+<tr>
+<td>NFR-11</td><td>The service meets an availability target consistent with sitting in a live report flow, with a defined fallback.</td><td>99.5% monthly availability; on outage, channels fall back to legacy "create claim" (no data loss, duplicates reconciled later)</td><td>Azure App Service availability metric + documented fallback runbook</td><td>P1</td><td><code>[aspirational — validate Phase 6]</code>; fallback path is Industry standard (graceful degradation)</td>
+</tr>
+</tbody></table>
+
+<h2>Maintainability</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Requirement</th><th>Metric</th><th>Test Method</th><th>Priority</th><th>Measurement Basis</th>
+</tr></thead><tbody>
+<tr>
+<td>NFR-12</td><td>Test coverage floors are enforced, with the matching/dedup path fully covered.</td><td>≥ 80% overall line coverage; 100% on the matching/dedup critical path</td><td>Coverage gate in CI (<code>dotnet test --collect</code>) failing the build below floor</td><td>P0</td><td>Contractual: <code>profile.yaml coverage_minimum 80 / coverage_critical 100</code></td>
+</tr>
+<tr>
+<td>NFR-13</td><td>Code stays small, immutable, and side-effect-disciplined so the safety-critical logic is reviewable.</td><td>≤ 400 lines/file, ≤ 50 lines/function; <code>Result&lt;T&gt;</code> for expected failures; no console logging</td><td>Lint/analyzer gate in CI on file/function size, <code>Result</code> pattern, and console-write ban</td><td>P0</td><td>Contractual: <code>profile.yaml</code> quality + coding-style rules</td>
+</tr>
+<tr>
+<td>NFR-14</td><td>Every decision emits structured telemetry to App Insights, and its audit record is written atomically with the decision.</td><td>100% of decisions produce a structured App Insights event AND an audit record in the same unit of work</td><td>Integration test asserting no committed decision lacks an audit record; telemetry schema test</td><td>P0</td><td>Contractual: SOC 2 audit trail; App Insights is the sanctioned sink</td>
+</tr>
+<tr>
+<td>NFR-15</td><td>Every match decision is replayable from its audit record (deterministic matching).</td><td>100% of <code>MatchedExisting</code> / <code>Created</code> decisions reproducible from recorded match-key components + anchor timestamp</td><td>Property test: replaying recorded inputs yields the recorded outcome</td><td>P1</td><td>Contractual: SOC 2 evidence integrity; supports Success Dimension 4 stretch</td>
+</tr>
+</tbody></table>
+
+<h2>Aspirational thresholds — agreed Phase 6 measurement method</h2>
+
+<p>Per the phase spec, every <code>[aspirational]</code> threshold has its Phase 6 validation agreed now (who, how, what happens if the measured value exceeds target). Aspirational thresholds must be measured in Phase 6 and revised if unachievable.</p>
+
+<table><thead><tr>
+<th>NFR</th><th>Aspirational threshold</th><th>Phase 6 measurement method</th><th>If exceeded</th>
+</tr></thead><tbody>
+<tr>
+<td>NFR-01</td><td>P95 ≤ 300 ms at concurrency 10 (on production hardware)</td><td>Pod runs the CI load test against a production-equivalent App Service SKU; Maya Chen reviews the P95.</td><td>If P95 > 300 ms, profile the hot path; if still over, Priya Nadler agrees a revised interactive threshold (e.g. 500 ms) — the requirement is that intake feels instant in the call flow, not the exact number.</td>
+</tr>
+<tr>
+<td>NFR-02</td><td>≥ 20 req/s sustained, P95 ≤ 500 ms</td><td>Pod runs a 60 s sustained-throughput test on the production SKU.</td><td>If not met, confirm whether real peak ever approaches it (it is ~100× current peak); relax the target to a measured realistic peak with headroom rather than over-engineer.</td>
+</tr>
+<tr>
+<td>NFR-11</td><td>99.5% monthly availability</td><td>Read Azure App Service availability metric over the first two full months post go-live; Priya Nadler reviews against the fallback's cost.</td><td>If below 99.5%, the legacy fallback covers correctness; decide with Priya whether to invest in redundancy or accept the fallback for v1.</td>
+</tr>
+</tbody></table>
+
+<p>All other thresholds are Measured, Industry standard, or Contractual and are enforced from the first relevant build increment.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="epics-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Epics</h3>
+    <div class="filename">epics.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Epics — Harbor Claims (FNOL Intake)</h1>
+
+<p><strong>Phase:</strong> Requirements (Phase 1) · <strong>Date:</strong> 2026-07-24 · <strong>Sponsor:</strong> Priya Nadler · <strong>Owner:</strong> Maya Chen</p>
+
+<p>One epic per P0 and P1 functional requirement. Each has a persona-framed narrative and Given/When/Then acceptance criteria — at minimum a happy path and one error/edge scenario. Every criterion is concretely verifiable (profile Phase 1 eval: Requirement testability). &quot;Loss L&quot; denotes a fixed loss event; timestamps are the server-assigned UTC report times.</p>
+
+<hr>
+
+<h2>EP-01 — Accept an FNOL intake request (FR-01, P0)</h2>
+
+<p><strong>As</strong> the call-center intake desktop (on Tomás Ellery&#x27;s behalf), <strong>I want</strong> to submit a loss report to one shared intake endpoint <strong>so that</strong> I get back a single trustworthy claim id instead of always opening a new claim.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> a valid report for loss L with a policy number, <em>when</em> it is submitted and no prior claim matches, <em>then</em> the response is <code>{ outcome: Created, isNewClaim: true, claimId: &lt;new&gt;, reportId: &lt;assigned&gt; }</code>.</li>
+<li><strong>AC-2 (replay):</strong> <em>Given</em> a client retries the exact same submission with the same <code>reportId</code>, <em>when</em> it arrives a second time, <em>then</em> the same <code>IntakeResult</code> is returned, no second decision is made, and the audit record is annotated as a replay.</li>
+</ul>
+
+<h2>EP-02 — Validate intake at the boundary (FR-02, P0)</h2>
+
+<p><strong>As</strong> the delivery pod (Maya Chen), <strong>I want</strong> malformed reports rejected with field-level errors <strong>so that</strong> thin or bad data never drives a match decision.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> a report with <code>channel</code>, <code>lossDate</code>, <code>lossLocation</code>, <code>lossType</code>, and at least one identity present, <em>when</em> submitted, <em>then</em> validation passes and matching proceeds.</li>
+<li><strong>AC-2 (error):</strong> <em>Given</em> a report missing <code>lossType</code> and with a future <code>lossDate</code>, <em>when</em> submitted, <em>then</em> the response is a validation failure listing exactly those two fields, no claim is created, and a <code>Rejected</code> audit record is written.</li>
+</ul>
+
+<h2>EP-03 — Return the decision outcome to the caller (FR-03, P0)</h2>
+
+<p><strong>As</strong> Tomás Ellery, <strong>I want</strong> the response to tell me whether the claim already existed <strong>so that</strong> I can read the caller the right claim number without guessing.</p>
+
+<ul>
+<li><strong>AC-1 (existing):</strong> <em>Given</em> loss L is already on file within window, <em>when</em> a repeat is submitted, <em>then</em> the response carries <code>outcome: MatchedExisting</code> and <code>isNewClaim: false</code> with the original claim id.</li>
+<li><strong>AC-2 (new):</strong> <em>Given</em> no prior claim matches, <em>when</em> a report is submitted, <em>then</em> the response carries <code>outcome: Created</code> and <code>isNewClaim: true</code>.</li>
+</ul>
+
+<h2>EP-04 — Idempotent in-window repeat returns the first id (FR-04, P0)</h2>
+
+<p><strong>As</strong> a policyholder (Sam Okafor), <strong>I want</strong> reporting the same loss twice to return one claim number <strong>so that</strong> I don&#x27;t receive two conflicting letters.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> claim C exists for loss L on policy P (anchored at T0), <em>when</em> the same loss on policy P is reported again at T0 + 2 days, <em>then</em> the response returns C's id with <code>MatchedExisting</code> and no new claim is created.</li>
+<li><strong>AC-2 (cross-channel):</strong> <em>Given</em> claim C was created from a phone report, <em>when</em> the same loss on policy P is reported via the web portal within window, <em>then</em> C's id is returned (behavior is channel-independent).</li>
+</ul>
+
+<h2>EP-05 — Out-of-window repeat opens a new claim (FR-05, P0)</h2>
+
+<p><strong>As</strong> Dana Ruiz (adjuster), <strong>I want</strong> a report matching an old claim&#x27;s key but arriving after the window to open its own claim <strong>so that</strong> a genuinely new loss on a known policy is never folded into a stale one.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> claim C anchored at T0, <em>when</em> a same-key report arrives at T0 + 8 days, <em>then</em> a new claim is created (<code>Created</code>, <code>isNewClaim: true</code>).</li>
+<li><strong>AC-2 (boundary):</strong> <em>Given</em> claim C anchored at T0, <em>when</em> a same-key report arrives at exactly T0 + 168 h, <em>then</em> C's id is returned (boundary inclusive, BR-03); at T0 + 168 h + 1 s a new claim is created.</li>
+</ul>
+
+<h2>EP-06 — Match key defines &quot;same loss&quot; (FR-06, P0)</h2>
+
+<p><strong>As</strong> the delivery pod (Maya Chen), <strong>I want</strong> &quot;same loss&quot; pinned to policy + loss date + normalized location + loss type <strong>so that</strong> matching is deterministic and reviewable.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> two reports agree on policy, loss date, normalized location, and loss type, <em>when</em> the second arrives in window, <em>then</em> they match and one claim id is returned.</li>
+<li><strong>AC-2 (identity irrelevant):</strong> <em>Given</em> an agent and the policyholder report the same loss L on policy P with different reporter identities, <em>when</em> the second arrives in window, <em>then</em> they still match (reporter identity is not part of the key, BR-04).</li>
+</ul>
+
+<h2>EP-07 — Window semantics are deterministic (FR-07, P0)</h2>
+
+<p><strong>As</strong> the delivery pod, <strong>I want</strong> the window measured as 168 h from the first accepted report&#x27;s server timestamp, inclusive <strong>so that</strong> boundary behavior has one unambiguous answer.</p>
+
+<ul>
+<li><strong>AC-1 (day 6/7/8):</strong> <em>Given</em> claim C anchored at T0, <em>when</em> same-key repeats arrive at day 6, day 7, and day 8, <em>then</em> day 6 and day 7 return C's id and day 8 creates a new claim.</li>
+<li><strong>AC-2 (no client clock):</strong> <em>Given</em> a report supplies a client timestamp that disagrees with the server, <em>when</em> the window is evaluated, <em>then</em> only the server UTC timestamps are used (client timestamp cannot shift the boundary).</li>
+</ul>
+
+<h2>EP-08 — Distinct losses on one policy stay separate (FR-08, P0)</h2>
+
+<p><strong>As</strong> Dana Ruiz, <strong>I want</strong> two different losses on the same policy in the same week to remain two claims <strong>so that</strong> a real claim is never silently destroyed by a merge.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> claim C for a collision on policy P (loss date D1), <em>when</em> a hail loss on policy P with a different loss date/type is reported two days later, <em>then</em> a separate claim is created.</li>
+<li><strong>AC-2 (near-miss):</strong> <em>Given</em> same policy and same loss date but a different normalized location, <em>when</em> the second report arrives in window, <em>then</em> a separate claim is created (any key-component difference blocks the merge, BR-01).</li>
+</ul>
+
+<h2>EP-09 — No-policy reports never merge (FR-09, P0)</h2>
+
+<p><strong>As</strong> the delivery pod (Maya Chen), <strong>I want</strong> every policy-less report to produce its own claim <strong>so that</strong> the worst-case over-merge on the no-policy path is structurally impossible.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> two reports both with no policy number, identical name/date/location, arriving minutes apart, <em>when</em> both are submitted, <em>then</em> two distinct claims are created — never one.</li>
+<li><strong>AC-2 (invariant):</strong> <em>Given</em> any sequence of policy-less reports, <em>when</em> processed, <em>then</em> no two of them ever return the same claim id (BR-02); this is proven by a test that fails if the code path is changed to merge them.</li>
+</ul>
+
+<h2>EP-10 — Possible-duplicate advisory on the no-policy path (FR-10, P1)</h2>
+
+<p><strong>As</strong> Dana Ruiz, <strong>I want</strong> a non-binding &quot;possible duplicate&quot; hint when a policy-less report resembles an existing claim <strong>so that</strong> I can review candidates without the service ever risking a merge.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> an existing policy-less claim with loss date D and location X, <em>when</em> a new policy-less report with the same D and normalized X arrives, <em>then</em> a new claim is created AND its audit record lists the existing claim id in <code>possibleDuplicateCandidates</code>.</li>
+<li><strong>AC-2 (never binding):</strong> <em>Given</em> the advisory computation fails, <em>when</em> intake runs, <em>then</em> the claim is still created with an empty candidate list — the advisory never blocks or alters the returned claim id.</li>
+</ul>
+
+<h2>EP-11 — New detail appends immutably (FR-11, P1)</h2>
+
+<p><strong>As</strong> Dana Ruiz, <strong>I want</strong> a call-back that adds detail to attach to the existing claim without losing anything <strong>so that</strong> I never re-key detail off a duplicate and history stays intact.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> claim C for loss L, <em>when</em> an in-window repeat adds the other driver's name, <em>then</em> C's id is returned and the new report is appended to C's report list (both reports retrievable).</li>
+<li><strong>AC-2 (immutability):</strong> <em>Given</em> an appended report, <em>when</em> any operation attempts to edit a prior report in place, <em>then</em> the operation is rejected as a programming error — corrections are only ever new records (BR-05).</li>
+</ul>
+
+<h2>EP-12 — Every decision is audited (FR-12, P0)</h2>
+
+<p><strong>As</strong> Priya Nadler and the SOC 2 auditor, <strong>I want</strong> a structured audit record for every intake and match decision <strong>so that</strong> the Q4 2025 claim-integrity exceptions are closed.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> any decision (<code>Created</code>, <code>MatchedExisting</code>, or <code>Rejected</code>), <em>when</em> it is committed, <em>then</em> an audit record exists carrying all required fields (reportId, claimId, outcome, match-key components, window anchor, elapsed hours, inWindow, policyNumberPresent, candidates, rejection reasons, ruleVersion, specId, timestamp).</li>
+<li><strong>AC-2 (atomic):</strong> <em>Given</em> the audit record cannot be written, <em>when</em> a decision is attempted, <em>then</em> the decision does not commit — no claim is created or matched without its audit record (BR-06), and the caller may safely retry.</li>
+</ul>
+
+<h2>EP-13 — Reconstruct a claim&#x27;s intake history (FR-13, P1)</h2>
+
+<p><strong>As</strong> the SOC 2 auditor, <strong>I want</strong> to reconstruct a claim&#x27;s full intake history from audit records <strong>so that</strong> I don&#x27;t depend on adjuster narrative.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> claim C touched by three reports, <em>when</em> audit records are queried by C's id, <em>then</em> all three decisions are returned in order, each traceable to its report id.</li>
+<li><strong>AC-2 (unknown):</strong> <em>Given</em> an unknown claim id, <em>when</em> queried, <em>then</em> an empty result is returned (not an error).</li>
+</ul>
+
+<h2>EP-14 — Channel-agnostic matching (FR-14, P1)</h2>
+
+<p><strong>As</strong> an independent agent (Harbor&#x27;s agent channel), <strong>I want</strong> matching to behave the same whichever channel filed the report <strong>so that</strong> an agent-plus-policyholder double entry returns one claim, not two.</p>
+
+<ul>
+<li><strong>AC-1 (happy):</strong> <em>Given</em> a policyholder reported loss L on policy P by phone, <em>when</em> the agent files the same loss via the agent portal within window, <em>then</em> the phone claim's id is returned and the channel is recorded on both reports.</li>
+<li><strong>AC-2 (error):</strong> <em>Given</em> a report with an unrecognized channel value, <em>when</em> submitted, <em>then</em> it is a validation failure (EP-02), not a silent default to a known channel.</li>
+</ul>
+</div>
+</div>
+
+<div class="artifact-section" id="phase2-handoff-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🤝</div>
+  <div class="artifact-title">
+    <h3>Phase2 Handoff</h3>
+    <div class="filename">phase2-handoff.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Phase 2 Handoff — Harbor Claims (FNOL Intake)</h1>
+
+<p><strong>From:</strong> Requirements (Phase 1) · <strong>To:</strong> Design (Phase 2)</p>
+<p><strong>Date:</strong> 2026-07-24 · <strong>Sponsor:</strong> Priya Nadler · <strong>Owner / signed off by:</strong> Maya Chen</p>
+
+<p>A Phase 2 designer should be able to start architecture from this file plus <code>requirements.md</code>, <code>non-functional-requirements.md</code>, and <code>epics.md</code> with no ambiguity about what to build. This handoff packages the requirements summary, the architectural implications of the NFRs, the decisions Requirements made (with rationale), the questions Design must resolve, and the risks to carry.</p>
+
+<h2>Requirements Summary</h2>
+
+<ul>
+<li><strong>16 functional requirements:</strong> 10 P0, 5 P1, 1 P3. Domains: Intake Contract (3), Matching & Deduplication (5), No-Policy Safety (2), Claim Report History (1), Audit Trail (2), Channel Support (1), Late Reconciliation (1, deferred).</li>
+<li><strong>15 non-functional requirements</strong> across performance, security, scalability, reliability, maintainability — every threshold carries a Measurement Basis; three are <code>[aspirational]</code> (NFR-01 exact latency, NFR-02 throughput, NFR-11 availability) with agreed Phase 6 validation.</li>
+<li><strong>6 business rules (BR-01…BR-06):</strong> three non-waivable (safety-outranks-completeness, no-policy-never-merges, immutability, audit-every-decision).</li>
+<li><strong>Key themes:</strong> (1) idempotent intake keyed on a precise match key + 168 h inclusive window; (2) the no-policy path is structurally incapable of merging; (3) immutability and a complete audit trail are first-class outputs, not afterthoughts.</li>
+</ul>
+
+<h2>Architectural Implications from NFRs</h2>
+
+<p>What the quality attributes open or close for Phase 2:</p>
+
+<ul>
+<li><strong>NFR-09 (idempotency under concurrency) closes the "check-then-create" naïve path.</strong> Two simultaneous identical reports must yield one claim. Design needs per-match-key synchronization (e.g. a keyed lock or atomic compare-and-insert on the match index), not a read-then-write race. This is the single hardest design constraint.</li>
+<li><strong>NFR-01/NFR-02 (latency, throughput) open a simple in-process design.</strong> Real load is tiny (~0.2 req/s peak); the in-memory store and synchronous matching are comfortably fast. No caching tier, queue, or async pipeline is warranted (YAGNI). The performance budget is spent almost entirely on correctness, not scale.</li>
+<li><strong>NFR-10 (no durable persistence in v1) closes any schema/migration design</strong> and forces a store abstraction so durable storage can replace it later (AQ-08). It also means restart loses state — the fallback (NFR-11) and the "durability deferred" decision must be visible in the design, not buried.</li>
+<li><strong>NFR-12/NFR-13 (coverage, small immutable files) closes large god-services.</strong> The matching rule must be small, pure, and 100%-covered — favor a pure decision function over a stateful service method so every branch is testable in isolation.</li>
+<li><strong>NFR-14/NFR-15 (atomic audit, replayable decisions) closes fire-and-forget logging.</strong> The audit write must be in the same unit of work as the decision, and the decision must be reproducible from recorded inputs — this shapes the audit store as a first-class participant in the transaction, not a side-channel.</li>
+<li><strong>NFR-03/NFR-04/NFR-06 (auth, PII, safe errors) close anonymous access and leaky errors.</strong> Channel front-ends are authenticated service clients; PII (identity, location) is Confidential; error bodies are field-level only.</li>
+</ul>
+
+<h2>Key Decisions Made (and rationale)</h2>
+
+<table><thead><tr>
+<th>Decision</th><th>Rationale</th><th>Resolves</th>
+</tr></thead><tbody>
+<tr>
+<td>Match key = policy + loss date + normalized loss location + loss type; reporter/insured identity excluded.</td><td>An agent and a policyholder can report the same loss; keying on reporter identity would wrongly split a true duplicate.</td><td>Q-01</td>
+</tr>
+<tr>
+<td>Window anchored on the first accepted report's server UTC timestamp, not the self-reported loss date.</td><td>The service owns and can trust its own clock; loss dates are self-reported and sometimes approximate. Deterministic and replayable.</td><td>Q-02</td>
+</tr>
+<tr>
+<td>Window is inclusive at 168 h (day 7 matches; 168 h + 1 s does not).</td><td>Boundary is where both failure modes live; one unambiguous rule kills off-by-one defects.</td><td>Q-03</td>
+</tr>
+<tr>
+<td>New detail on an in-window repeat is appended as an immutable report to the existing claim; claim id unchanged.</td><td>Preserves idempotency and immutability (BR-05) while never losing detail that arrived on a "duplicate."</td><td>Q-04</td>
+</tr>
+<tr>
+<td>No-policy path records an advisory possible-duplicate signal (audit-only, non-binding); never merges.</td><td>Gives adjusters a review hint (D3) without ever touching the safety-critical claim id (BR-02).</td><td>Q-05</td>
+</tr>
+<tr>
+<td>Late reconciliation of a policy number onto a policy-less claim is deferred to a future version (FR-15, P3).</td><td>Retroactive matching reintroduces over-merge risk on the most dangerous path; out of v1 scope, but leave a seam.</td><td>Q-06</td>
+</tr>
+<tr>
+<td>Audit record fields fixed (see <code>requirements.md</code>); Priya Nadler signs off adequacy, compliance function is backstop.</td><td>Closes the SOC 2 exceptions with a definite, reviewable field set and a named authority.</td><td>Q-07</td>
+</tr>
+<tr>
+<td>Intake API is channel-agnostic — all three channels supported at the contract from v1; <code>channel</code> is a required, audited field. Physical integration rollout is phased phone → web → agent, tracked by Priya.</td><td>The service shouldn't gate channels; but not all three may integrate within the window (R-04), so the program sequences rollout without the service changing.</td><td>Q-08</td>
+</tr>
+</tbody></table>
+
+<h2>What Design Must Address</h2>
+
+<p>Architectural questions Phase 2 must resolve. Each is a real design decision derived from the requirements, business rules, and NFRs above. (These pre-empt the Phase 2 gate — one ADR or design section per AQ.)</p>
+
+<p>AQ-01: How is the match key (policy + loss date + normalized loss location + loss type) represented and indexed in the in-memory store so an in-window repeat is found deterministically in effectively O(1), and how is location normalization applied consistently on both write and lookup?</p>
+<p>AQ-02: What synchronization keeps intake idempotent when two identical reports arrive simultaneously (NFR-09) — a per-match-key lock, an atomic compare-and-insert, or a single-writer queue — such that exactly one claim is ever created for a match key in window?</p>
+<p>AQ-03: How is the 168 h inclusive window computed deterministically — single server UTC clock source, calendar-date handling for the loss-date key component, day-7 boundary equality, and rejection of client-supplied timestamps?</p>
+<p>AQ-04: What is the shape, write path, and retention of the audit store so that (a) the record is written in the same unit of work as the decision (NFR-14, BR-06), (b) no decision can commit without it, and (c) records are queryable by claim id and by report id (FR-13)?</p>
+<p>AQ-05: How is the no-policy possible-duplicate advisory (FR-10) computed and stored so it surfaces candidate claim ids for human review while being structurally unable to influence the returned claim id or enter the match path?</p>
+<p>AQ-06: How is a claim modeled as an append-only aggregate of immutable reports (FR-11, BR-05) so new detail appends without in-place edits and the claim id stays stable across appends?</p>
+<p>AQ-07: What extension seam does the design leave for deferred late-policy-number reconciliation (FR-15, Q-06) so v2 can add it without reworking the v1 match path or violating BR-02?</p>
+<p>AQ-08: How is the in-memory store isolated behind an interface (and its match index bounded to the open-window working set, NFR-08) so durable storage can replace it later without touching matching logic (NFR-10)?</p>
+
+<h2>Open Questions Phase 2 Must Resolve</h2>
+
+<ul>
+<li>All Discovery open questions Q-01…Q-08 are resolved above except Q-06, which is <strong>deferred by decision</strong> (out of v1 scope) but requires the AQ-07 seam so the deferral is not a dead end.</li>
+<li>No open requirement-level conflicts remain. The one standing scope-boundary item is R-07 (client may assume late reconciliation is in v1) — confirm the deferral with Priya Nadler is on record before Design closes.</li>
+</ul>
+
+<h2>Risks and Ambiguities to Watch</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Risk</th><th>Carried from</th><th>Impact</th><th>Mitigation in Design</th>
+</tr></thead><tbody>
+<tr>
+<td>R-01</td><td>Matching over-merges two distinct losses (esp. no-policy).</td><td>Phase 0</td><td>Critical</td><td>Pure decision function + adversarial safety corpus at 100% coverage; BR-01/BR-02 as invariants.</td>
+</tr>
+<tr>
+<td>R-02</td><td>Window off-by-one at the boundary.</td><td>Phase 0</td><td>High</td><td>AQ-03 fixes one deterministic rule; day-6/7/8 boundary tests (EP-07).</td>
+</tr>
+<tr>
+<td>R-03</td><td>No-policy reports carry too little signal to ever match safely.</td><td>Phase 0</td><td>High</td><td>Accepted by decision — no-policy always creates a separate claim (FR-09); advisory only (FR-10).</td>
+</tr>
+<tr>
+<td>R-04</td><td>Channels can't all integrate in the window.</td><td>Phase 0</td><td>Medium</td><td>Channel-agnostic API + phased rollout (Q-08); service unaffected by sequence.</td>
+</tr>
+<tr>
+<td>R-06</td><td>Audit record misses a field the auditor expects.</td><td>Phase 0</td><td>High</td><td>Field set fixed and signed off by Priya Nadler (Q-07); ruleVersion/specId included for traceability.</td>
+</tr>
+<tr>
+<td>R-07</td><td>Client assumes late reconciliation is in v1; pod defers it.</td><td>Phase 0</td><td>Medium</td><td>FR-15 P3 + AQ-07 seam; confirm deferral with Priya on record.</td>
+</tr>
+<tr>
+<td>R-08</td><td>Concurrency design is under-tested and a race leaks a duplicate.</td><td>New (NFR-09)</td><td>High</td><td>AQ-02 makes synchronization an explicit ADR; concurrency test in the critical-path corpus.</td>
+</tr>
+</tbody></table>
+
+<h2>Recommended Design Starting Point</h2>
+
+<p>Start with <strong>AQ-02 and AQ-01 together</strong> — the match-key index and the concurrency guarantee are the same seam and the highest-risk part of the system. Design the matching decision as a pure function over (incoming report, candidate claim, anchor timestamp) returning <code>Created | MatchedExisting | Rejected</code>, then wrap it in the store&#x27;s atomic compare-and-insert so idempotency holds under concurrency. Everything else — the audit store (AQ-04), immutable claim aggregate (AQ-06), advisory signal (AQ-05), and store abstraction (AQ-08) — hangs off that core. Write the four canonical matching cases and the day-6/7/8 boundary as the first ADR-backed decisions before any broader architecture.</p>
+</div>
+</div>
+
+  <div class="report-footer">
+    <span>claude-code-sdlc — Phase 1 Report</span>
+    <span>2026-07-24 11:48 UTC</span>
+  </div>
+</main>
+
+<script>
+// Highlight active nav item on scroll
+const sections = document.querySelectorAll('.artifact-section');
+const navLinks = document.querySelectorAll('.sidebar-nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'dark', themeVariables: { primaryColor: '#a78bfa', primaryTextColor: '#e2e8f0', lineColor: '#64748b', secondaryColor: '#1e293b', tertiaryColor: '#0f172a' } });
+</script>
+</body>
+</html>
