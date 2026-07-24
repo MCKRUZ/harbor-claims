@@ -79,3 +79,9 @@ conventions:
   branch_naming: spec/NNNN-description
   immutability: true
   no_console_log: true
+documentation:
+  intake_path: docs/intake
+  types: [markdown, text, pdf]
+  index_budget_tokens: 5000
+  summary_budget_tokens: 750
+  max_documents: 50

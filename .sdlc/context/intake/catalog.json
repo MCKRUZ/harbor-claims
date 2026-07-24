@@ -1,0 +1,61 @@
+{
+  "intake_path": "docs/intake",
+  "scanned_at": "2026-07-24T18:51:09.646211+00:00",
+  "total_documents": 5,
+  "total_estimated_tokens": 4988,
+  "index_budget_tokens": 5000,
+  "summary_budget_tokens": 750,
+  "locked": true,
+  "documents": [
+    {
+      "doc_id": "DOC-001",
+      "filename": "claims-ops-metrics-q1-2026.md",
+      "type": "markdown",
+      "source_path": "docs/intake/claims-ops-metrics-q1-2026.md",
+      "size_bytes": 3248,
+      "estimated_tokens": 718,
+      "estimation_method": "word_count",
+      "checksum": "sha256:6281f13d6261ffa6"
+    },
+    {
+      "doc_id": "DOC-002",
+      "filename": "current-process-fnol-intake.md",
+      "type": "markdown",
+      "source_path": "docs/intake/current-process-fnol-intake.md",
+      "size_bytes": 5961,
+      "estimated_tokens": 1285,
+      "estimation_method": "word_count",
+      "checksum": "sha256:d35a750d434f84d4"
+    },
+    {
+      "doc_id": "DOC-003",
+      "filename": "priya-nadler-kickoff-email.md",
+      "type": "markdown",
+      "source_path": "docs/intake/priya-nadler-kickoff-email.md",
+      "size_bytes": 3299,
+      "estimated_tokens": 785,
+      "estimation_method": "word_count",
+      "checksum": "sha256:c08dac246b0c2876"
+    },
+    {
+      "doc_id": "DOC-004",
+      "filename": "soc2-finding-memo-2026.md",
+      "type": "markdown",
+      "source_path": "docs/intake/soc2-finding-memo-2026.md",
+      "size_bytes": 4653,
+      "estimated_tokens": 871,
+      "estimation_method": "word_count",
+      "checksum": "sha256:186bc89fb9dca3c4"
+    },
+    {
+      "doc_id": "DOC-005",
+      "filename": "SOW-harbor-claims-fnol-dedup.md",
+      "type": "markdown",
+      "source_path": "docs/intake/SOW-harbor-claims-fnol-dedup.md",
+      "size_bytes": 6816,
+      "estimated_tokens": 1329,
+      "estimation_method": "word_count",
+      "checksum": "sha256:30f94e5348ab2927"
+    }
+  ]
+}
