@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 9: Monitoring — Harbor Claims</title>
+<style>
+/* Reset & base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #21242f;
+  --border: #2d3147;
+  --accent: #6c8ef7;
+  --accent2: #a78bfa;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --orange: #fb923c;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --code-bg: #0d1117;
+  --radius: 8px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.65;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 260px;
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 24px 0;
+  z-index: 100;
+}
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-header .phase-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+.sidebar-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.sidebar-header .project-name {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  transition: all .15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active {
+  color: var(--text);
+  background: var(--surface2);
+  border-left-color: var(--accent);
+}
+.sidebar-nav .nav-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-status.found { background: var(--green); }
+.nav-status.missing { background: var(--red); }
+
+.gate-summary {
+  margin: 16px 20px 0;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.gate-summary h4 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.gate-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 3px 0;
+}
+.gate-item .gate-icon { font-size: 13px; }
+.gate-item.pass { color: var(--green); }
+.gate-item.fail { color: var(--red); }
+.gate-item.warn { color: var(--yellow); }
+
+/* Main content */
+#main {
+  margin-left: 260px;
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 1100px;
+}
+
+/* Page header */
+.page-header {
+  margin-bottom: 40px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header .meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.page-header .subtitle {
+  color: var(--muted);
+  font-size: 15px;
+}
+.artifact-count {
+  display: flex;
+  gap: 20px;
+  margin-top: 20px;
+}
+.count-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.count-chip .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* Artifact sections */
+.artifact-section {
+  margin-bottom: 56px;
+  scroll-margin-top: 20px;
+}
+.artifact-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.artifact-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.artifact-icon.found { background: rgba(74,222,128,.12); }
+.artifact-icon.missing { background: rgba(248,113,113,.12); }
+.artifact-title h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.artifact-title .filename {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+.artifact-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.artifact-badge.found { background: rgba(74,222,128,.15); color: var(--green); }
+.artifact-badge.missing { background: rgba(248,113,113,.15); color: var(--red); }
+
+.artifact-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+}
+.artifact-body.missing-body {
+  border-style: dashed;
+  border-color: var(--red);
+  background: rgba(248,113,113,.04);
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.artifact-body.missing-body .missing-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+.artifact-body.missing-body h4 {
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+/* Markdown content styling */
+.artifact-body h1 { font-size: 22px; margin: 24px 0 12px; color: var(--accent); }
+.artifact-body h2 { font-size: 18px; margin: 20px 0 10px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.artifact-body h3 { font-size: 15px; margin: 16px 0 8px; color: var(--text); }
+.artifact-body h4 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.artifact-body p { margin: 10px 0; color: var(--text); }
+.artifact-body ul, .artifact-body ol { margin: 8px 0 8px 24px; }
+.artifact-body li { margin: 4px 0; }
+.artifact-body strong { color: var(--text); font-weight: 700; }
+.artifact-body em { color: var(--accent2); font-style: italic; }
+.artifact-body code {
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #7dd3fc;
+}
+.artifact-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.artifact-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.artifact-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13.5px;
+}
+.artifact-body th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  padding: 10px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+}
+.artifact-body td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+.artifact-body tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.artifact-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.artifact-body a { color: var(--accent); text-decoration: none; }
+.artifact-body a:hover { text-decoration: underline; }
+
+/* Footer */
+.report-footer {
+  margin-top: 60px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="phase-badge">Phase 9</div>
+    <h2>Monitoring</h2>
+    <div class="project-name">Harbor Claims</div>
+  </div>
+  <div class="sidebar-nav">
+    <a href="#monitoring-config-md"><span class="nav-status found"></span>Monitoring Configuration</a>
+    <a href="#alert-definitions-md"><span class="nav-status found"></span>Alert Definitions</a>
+    <a href="#incident-response-md"><span class="nav-status found"></span>Incident Response</a>
+    <a href="#project-retrospective-md"><span class="nav-status found"></span>Project Retrospective</a>
+    <a href="#close-handoff-md"><span class="nav-status found"></span>Close Handoff</a>
+  </div>
+  <div class="gate-summary">
+    <h4>Exit Gate Status</h4>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Monitoring Configuration</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Alert Definitions</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Incident Response</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Project Retrospective</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Close Handoff</div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="page-header">
+    <div class="meta">
+      <span>🗓 Generated: 2026-07-24 12:36 UTC</span>
+      <span>📁 Profile: harbor-mutual</span>
+      <span>📍 Phase 9 of 9</span>
+    </div>
+    <h1>Phase 9: Monitoring</h1>
+    <p class="subtitle">Make production observable, make alerts real (thresholds from measured baselines), prove incident response by drill, and capture the engagement retrospective (the harvest raw material).</p>
+    <div class="artifact-count">
+      <div class="count-chip">
+        <div class="dot" style="background:var(--green)"></div>
+        5 artifacts present
+      </div>
+      <div class="count-chip">
+        <div class="dot" style="background:var(--red)"></div>
+        0 artifacts missing
+      </div>
+    </div>
+  </div>
+
+  <div class="artifact-section" id="monitoring-config-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📊</div>
+  <div class="artifact-title">
+    <h3>Monitoring Configuration</h3>
+    <div class="filename">monitoring-config.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Monitoring Configuration — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Monitoring (Phase 9) · <strong>Date:</strong> 2026-07-24 · <strong>Owner:</strong> Harbor Claims pod</p>
+<p><strong>Reads with:</strong> <code>08-deployment/phase9-handoff.md</code> (signals + baselines), <code>07-documentation/RUNBOOK.md</code></p>
+<p>(operational procedures), <code>00-discovery/success-criteria.md</code> (the four success dimensions)</p>
+<p><strong>Telemetry sink:</strong> Azure Application Insights (single dev environment, single instance)</p>
+
+<p>This document defines what we observe in production and what &quot;normal&quot; looks like. It is the</p>
+<p>source the alert thresholds in <code>alert-definitions.md</code> are set against. It observes the four</p>
+<p>success dimensions in prod: <strong>Safety</strong> (never over-merge), <strong>Idempotency</strong> (a repeat returns</p>
+<p>the first id), <strong>Operational efficiency</strong> (fewer duplicates), and <strong>Auditability</strong> (100% of</p>
+<p>decisions leave a record).</p>
+
+<p>&gt; <strong>Scope note — <code>project_type = service</code>.</strong> Full infrastructure monitoring applies: dashboards,</p>
+<p>&gt; alerting, incident response. There is exactly one App Service instance and one App Insights</p>
+<p>&gt; resource; there is no second environment and no on-call rotation larger than the pod. Keep the</p>
+<p>&gt; configuration proportional to that reality — no Grafana/Prometheus stack, App Insights only.</p>
+
+<hr>
+
+<h2>1. Dashboard inventory</h2>
+
+<p>Four Azure Workbooks, all reading the one App Insights resource. Each maps to a monitoring</p>
+<p>requirement in the handoff §4 and a success dimension.</p>
+
+<table><thead><tr>
+<th>#</th><th>Dashboard</th><th>Answers</th><th>Success dimension</th><th>Refresh</th>
+</tr></thead><tbody>
+<tr>
+<td>D1</td><td><strong>Request Health</strong> (per <code>/v1</code> endpoint)</td><td>Is each endpoint up, and what is its status-code mix?</td><td>Efficiency / availability</td><td>5 min</td>
+</tr>
+<tr>
+<td>D2</td><td><strong>Decision Outcomes</strong></td><td>What is intake actually deciding — Created vs MatchedExisting vs Rejected (advisory)?</td><td>Idempotency + Safety</td><td>5 min</td>
+</tr>
+<tr>
+<td>D3</td><td><strong>Durability & Restart</strong></td><td>Did the instance recycle, and did claim history disappear with it?</td><td>Auditability (durability caveat)</td><td>5 min</td>
+</tr>
+<tr>
+<td>D4</td><td><strong>Safety KPIs</strong></td><td>Over-merge rate, idempotency %, audit-write failures — the guardrails.</td><td>Safety + Auditability</td><td>1 min</td>
+</tr>
+</tbody></table>
+
+<p>D4 is the one an on-call engineer pins. D1–D3 are diagnostic surfaces they open <em>after</em> D4 or an</p>
+<p>alert tells them something is wrong.</p>
+
+<h3>D1 — Request Health</h3>
+
+<p>Tiles: request count, failure rate, and P50/P95 duration, <strong>split by endpoint</strong></p>
+<p>(<code>POST /v1/intake</code>, <code>GET /v1/claims/{id}</code>, <code>GET /v1/claims/{id}/history</code>, <code>GET /health</code>), plus a</p>
+<p>status-code distribution stacked over time.</p>
+
+<pre><code class="language-kql">requests
+| where timestamp &gt; ago(24h)
+| extend endpoint = strcat(tostring(customDimensions.httpMethod), &quot; &quot;, url)
+| summarize count(), failures = countif(success == false),
+            p50 = percentile(duration, 50), p95 = percentile(duration, 95)
+    by endpoint, bin(timestamp, 5m)</code></pre>
+
+<p>&gt; <strong>Latency/throughput are observe-only.</strong> P50/P95 tiles are present so we can <em>watch</em> NFR-01/02/11,</p>
+<p>&gt; but we do <strong>not</strong> alert on them and do <strong>not</strong> treat the current numbers as an SLA. They are an</p>
+<p>&gt; observed baseline until Phase 6 (Performance) produces validated targets. See §4.</p>
+
+<h3>D2 — Decision Outcomes</h3>
+
+<p>The intake service emits one decision event per intake. This dashboard is the distribution of</p>
+<p><code>decisionOutcome</code> over time and the raw material for the safety KPIs in D4.</p>
+
+<pre><code class="language-kql">customEvents
+| where name == &quot;IntakeDecision&quot; and timestamp &gt; ago(24h)
+| extend outcome = tostring(customDimensions.decisionOutcome)   // Created | MatchedExisting | Rejected
+| summarize count() by outcome, bin(timestamp, 15m)
+| render columnchart</code></pre>
+
+<p>A healthy mix has a steady <code>Created</code> stream, a smaller <code>MatchedExisting</code> stream (duplicates</p>
+<p>correctly folded onto the first claim), and a low <code>Rejected</code> stream (no-policy advisory path,</p>
+<p>ADR-006). A sudden collapse of <code>MatchedExisting</code> to zero is a matching-logic smell — it means</p>
+<p>repeats may be minting new claims (an idempotency miss), which D4 catches.</p>
+
+<h3>D3 — Durability &amp; Restart</h3>
+
+<p>The v1 store is in-memory and non-durable (ADR-007). A restart empties it. This dashboard</p>
+<p>correlates instance recycles with <code>history-not-found</code> reads so on-call can tell &quot;expected data</p>
+<p>loss after a restart&quot; from &quot;a real bug.&quot;</p>
+
+<pre><code class="language-kql">// Instance start / recycle events
+traces
+| where message has &quot;Application started&quot; or message has &quot;Host shutdown&quot;
+| project timestamp, message, cloud_RoleInstance
+| order by timestamp desc</code></pre>
+
+<pre><code class="language-kql">// History reads that found nothing (candidate post-restart loss)
+requests
+| where url endswith &quot;/history&quot; and resultCode == &quot;404&quot;
+| summarize count() by bin(timestamp, 15m), cloud_RoleInstance</code></pre>
+
+<h3>D4 — Safety KPIs</h3>
+
+<p>The guardrail dashboard. Three tiles, each with a hard baseline (§4) and a matching alert</p>
+<p>(<code>alert-definitions.md</code>): <strong>over-merge rate</strong>, <strong>idempotency %</strong>, <strong>audit-write failures</strong>. Full</p>
+<p>queries live in §3 (metrics catalog) because these tiles and the alerts share the exact same</p>
+<p>signal definitions — they must never drift apart.</p>
+
+<hr>
+
+<h2>2. Coverage assessment — is every P0 feature observable?</h2>
+
+<p>P0 features come from the success criteria (the four dimensions) and the constitution&#x27;s governing</p>
+<p>principles. Each must have at least one observable signal (Phase 9 exit criterion).</p>
+
+<table><thead><tr>
+<th>P0 feature</th><th>Constitution / criterion</th><th>Observable?</th><th>Signal</th>
+</tr></thead><tbody>
+<tr>
+<td>Never over-merge two distinct losses</td><td>Principle 1 / Dimension 1 (HARD FAIL)</td><td>✅</td><td>D4 over-merge rate; distinct-match-key collision query (§3)</td>
+</tr>
+<tr>
+<td>Idempotent repeat returns the first claim id</td><td>Dimension 2</td><td>✅</td><td>D4 idempotency %; <code>MatchedExisting</code> share on repeat keys</td>
+</tr>
+<tr>
+<td>No-policy reports never merge (stay distinct)</td><td>ADR-006 / Dimension 1</td><td>✅</td><td>D2 <code>Rejected</code> stream; advisory audit events</td>
+</tr>
+<tr>
+<td>Every decision writes an audit record</td><td>Principle 4 / Dimension 4 (SOC 2)</td><td>✅</td><td>D4 audit-write failures; <code>IntakeDecision</code> event count vs request count</td>
+</tr>
+<tr>
+<td>Service healthy after deploy</td><td>Deploy SLO</td><td>✅</td><td>D1 <code>/health</code> 200; deploy-time probe</td>
+</tr>
+<tr>
+<td>Auth enforced on all endpoints</td><td>NFR (security)</td><td>✅</td><td>D1 <code>401</code> rate on <code>/problems/unauthorized</code></td>
+</tr>
+<tr>
+<td>Claim history reconstructable</td><td>Dimension 4 stretch</td><td>✅ (with caveat)</td><td>D3; audit events carry <code>ruleVersion</code> + <code>specId</code></td>
+</tr>
+</tbody></table>
+
+<p><strong>Gaps — stated honestly, not hidden:</strong></p>
+
+<ol>
+<li><strong>Durability gap (accepted, ADR-007).</strong> Between an in-memory write and its App Insights</li>
+</ol>
+<p>   decision event, a restart loses the <em>store</em> but not the <em>event</em>. So the audit trail survives a</p>
+<p>   restart via emitted decision events, but a <code>GET /history</code> will 404 for pre-restart claims. D3</p>
+<p>   makes this visible; it is not a monitoring defect, it is the known store limitation. Do not</p>
+<p>   alert it as an outage — correlate it (handoff §3, scenario 5).</p>
+<ol>
+<li><strong>Performance not validated (deferred to Phase 6).</strong> Latency/throughput are on the dashboards</li>
+</ol>
+<p>   but unbaselined against an SLA. We can see them; we cannot yet say whether a given P95 is &quot;bad.&quot;</p>
+<ol>
+<li><strong>FR-15 late reconciliation is inert (ADR-008).</strong> The <code>IReconciliationHook</code> seam has no caller.</li>
+</ol>
+<p>   There is nothing to monitor and we deliberately do <strong>not</strong> dashboard or alert it — doing so</p>
+<p>   would imply a live feature that does not exist.</p>
+
+<hr>
+
+<h2>3. Metrics catalog</h2>
+
+<p>Every metric collected, its source, and what it means. The safety KPIs (rows 1–3) carry the</p>
+<p>query verbatim because the D4 tiles and the page-immediately alerts share them.</p>
+
+<table><thead><tr>
+<th>Metric</th><th>Source</th><th>Meaning / why it matters</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Over-merge rate</strong></td><td><code>customEvents</code> (IntakeDecision)</td><td>Distinct losses collapsed into one claim. Constitution Principle 1, hardest failure (BR-01). <strong>Baseline 0. Any non-zero pages.</strong></td>
+</tr>
+<tr>
+<td><strong>Idempotency %</strong></td><td><code>customEvents</code> (IntakeDecision)</td><td>Of same-loss-in-window repeats, the share correctly returned as <code>MatchedExisting</code> with the original id. <strong>Baseline 100%. Any miss pages.</strong></td>
+</tr>
+<tr>
+<td><strong>Audit-write failures</strong></td><td><code>requests</code> + <code>exceptions</code></td><td>Count of <code>503 /problems/audit-unavailable</code> and audit-write exceptions. A decision without an audit record violates the non-waivable audit principle. <strong>Baseline 0. Pages immediately.</strong></td>
+</tr>
+<tr>
+<td>Decision-outcome distribution</td><td><code>customEvents</code> (IntakeDecision)</td><td>Created / MatchedExisting / Rejected mix. Detects logic drift.</td>
+</tr>
+<tr>
+<td>Per-endpoint request rate</td><td><code>requests</code></td><td>Traffic shape per <code>/v1</code> endpoint + <code>/health</code>.</td>
+</tr>
+<tr>
+<td>Per-endpoint failure rate</td><td><code>requests</code></td><td><code>4xx</code>/<code>5xx</code> share per endpoint.</td>
+</tr>
+<tr>
+<td><code>401</code> rate</td><td><code>requests</code> (<code>/problems/unauthorized</code>)</td><td>Auth failures; a spike means a bad/rotated credential or auth misconfig.</td>
+</tr>
+<tr>
+<td><code>/health</code> status</td><td><code>requests</code> / availability</td><td>Post-deploy readiness; deploy SLO is 200 within ~60 s.</td>
+</tr>
+<tr>
+<td>Instance restart/recycle</td><td><code>traces</code> (start/shutdown)</td><td>Store-emptying events (ADR-007). Correlation signal.</td>
+</tr>
+<tr>
+<td><code>history</code> 404 rate</td><td><code>requests</code></td><td>Candidate post-restart data loss.</td>
+</tr>
+<tr>
+<td>P50 / P95 duration</td><td><code>requests</code></td><td><strong>Observe-only</strong> until Phase 6.</td>
+</tr>
+</tbody></table>
+
+<p><strong>Over-merge rate (row 1) — the signal that must read 0.</strong> A merge is correct only when the two</p>
+<p>reports share a computed match key. An over-merge is two <em>distinct</em> match keys resolving to one</p>
+<p>claim id — impossible under ADR-001/002 if the logic holds, which is exactly why we watch for it.</p>
+
+<pre><code class="language-kql">customEvents
+| where name == &quot;IntakeDecision&quot; and timestamp &gt; ago(1h)
+| extend outcome = tostring(customDimensions.decisionOutcome),
+         matchKey = tostring(customDimensions.matchKeyComponents),
+         claimId  = tostring(customDimensions.claimId)
+| where outcome == &quot;MatchedExisting&quot;
+| summarize distinctKeys = dcount(matchKey) by claimId
+| where distinctKeys &gt; 1     // one claim reached by &gt;1 distinct match key == over-merge</code></pre>
+
+<p><strong>Idempotency % (row 2).</strong></p>
+
+<pre><code class="language-kql">customEvents
+| where name == &quot;IntakeDecision&quot; and timestamp &gt; ago(1h)
+| extend matchKey = tostring(customDimensions.matchKeyComponents),
+         outcome  = tostring(customDimensions.decisionOutcome)
+| summarize decisions = count(), created = countif(outcome == &quot;Created&quot;) by matchKey
+| where decisions &gt; 1                       // a repeat occurred for this key in-window
+| extend repeatMintedNewClaim = created &gt; 1 // a repeat that created a 2nd claim == miss
+| summarize misses = countif(repeatMintedNewClaim), repeatedKeys = count()
+| extend idempotencyPct = 100.0 * (repeatedKeys - misses) / repeatedKeys</code></pre>
+
+<p><strong>Audit-write failures (row 3).</strong></p>
+
+<pre><code class="language-kql">requests
+| where timestamp &gt; ago(1h) and url endswith &quot;/problems/audit-unavailable&quot;
+| summarize auditUnavailable = count()
+| union (exceptions
+    | where timestamp &gt; ago(1h) and type has &quot;Audit&quot;
+    | summarize auditExceptions = count())</code></pre>
+
+<hr>
+
+<h2>4. Baseline measurements</h2>
+
+<p>Set within the first 48 h of production, carried unchanged from the handoff §5. These are the</p>
+<p>&quot;normal&quot; values the alert thresholds are set against. <strong>They are guardrails, not trends</strong> — the</p>
+<p>safety baselines have no acceptable non-zero band.</p>
+
+<table><thead><tr>
+<th>Metric</th><th>Baseline ("normal")</th><th>Tolerance</th><th>Becomes alert</th>
+</tr></thead><tbody>
+<tr>
+<td>Over-merge rate</td><td><strong>0</strong></td><td>none — zero-tolerance</td><td>Page on first non-zero</td>
+</tr>
+<tr>
+<td>Idempotency %</td><td><strong>100%</strong></td><td>none</td><td>Page on any miss</td>
+</tr>
+<tr>
+<td>Audit-write failures</td><td><strong>0</strong></td><td>none</td><td>Page immediately on first</td>
+</tr>
+<tr>
+<td>No-policy pair merged</td><td><strong>0</strong> (distinct-claim invariant holds)</td><td>none</td><td>Page on any merged pair</td>
+</tr>
+<tr>
+<td><code>401</code> rate</td><td>~0 steady-state (only expired/typo creds)</td><td>short, low-volume</td><td>High on a sustained spike</td>
+</tr>
+<tr>
+<td><code>/health</code> post-deploy</td><td><strong>200 within ~60 s</strong> (RTO ≤ 60 s)</td><td>60 s</td><td>High on probe failure</td>
+</tr>
+<tr>
+<td>Restart/recycle</td><td>occurs on deploy; expected</td><td>n/a</td><td>Correlation alert only</td>
+</tr>
+<tr>
+<td>P50 / P95 latency</td><td><strong>observed only</strong> — captured, not validated</td><td><strong>do not alert</strong></td><td>Deferred to Phase 6</td>
+</tr>
+</tbody></table>
+
+<p>&gt; <strong>On performance (NFR-01/02/11):</strong> the dashboards display latency and throughput so we build an</p>
+<p>&gt; observed history, but no SLA alert fires against them. Treating an unvalidated target as a</p>
+<p>&gt; paging threshold would generate noise we cannot act on. Phase 6 owns turning these into real</p>
+<p>&gt; thresholds; until then they are informational.</p>
+
+<hr>
+
+<h2>5. What feeds Close</h2>
+
+<p>This config, its four dashboards, and the baselines above are the observability half of the</p>
+<p>Close handoff. The safety KPIs (over-merge 0, idempotency 100%, 100% audited) are the production</p>
+<p>proof of the success criteria — they are what lets Close state the service is operable and the</p>
+<p>contract is being met in prod, not just in CI.</p>
+
+<p><strong>Prepared by:</strong> Harbor Claims pod (Monitoring) — 2026-07-24.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="alert-definitions-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📊</div>
+  <div class="artifact-title">
+    <h3>Alert Definitions</h3>
+    <div class="filename">alert-definitions.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Alert Definitions — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Monitoring (Phase 9) · <strong>Date:</strong> 2026-07-24 · <strong>Owner:</strong> Harbor Claims pod</p>
+<p><strong>Reads with:</strong> <code>monitoring-config.md</code> (signal definitions), <code>08-deployment/phase9-handoff.md</code></p>
+<p>(§3 failure scenarios, §5 baselines), <code>07-documentation/RUNBOOK.md</code> (linked response steps)</p>
+
+<p>One alert per failure scenario from the handoff §3. Thresholds are set against the §5 baselines,</p>
+<p>which trace directly to the success criteria: <strong>over-merge 0, idempotency 100%, 100% audited.</strong></p>
+<p>Every alert below names its signal, threshold, severity, routing, and the exact runbook step the</p>
+<p>on-call engineer jumps to. Alerts are configured as Azure Monitor scheduled-query rules over the</p>
+<p>App Insights resource.</p>
+
+<h2>Severity model</h2>
+
+<table><thead><tr>
+<th>Severity</th><th>Meaning</th><th>Routing</th><th>Response clock</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Page</strong></td><td>Safety- or audit-critical. A person is woken.</td><td>PagerDuty → on-call → <strong>Maya Chen (Pod Lead, HIGH-risk sign-off)</strong></td><td>Acknowledge ≤ 5 min</td>
+</tr>
+<tr>
+<td><strong>High</strong></td><td>Service degraded or auth broken; not silently unsafe.</td><td>PagerDuty (business hours) + pod Slack <code>#harbor-claims-ops</code></td><td>Acknowledge ≤ 30 min</td>
+</tr>
+<tr>
+<td><strong>Correlation</strong></td><td>Expected event; alert so on-call <em>correlates</em> instead of panicking.</td><td>Slack <code>#harbor-claims-ops</code> only, no page</td><td>Informational</td>
+</tr>
+</tbody></table>
+
+<p>The two zero-tolerance guardrails — <strong>audit-write failure</strong> and **over-merge / duplicate-integrity</p>
+<p>breach** — page immediately. Everything else is High or Correlation. This ordering is not</p>
+<p>negotiable: it is the constitution&#x27;s Principle 1 (never confuse two losses) and Principle 4 (every</p>
+<p>action auditable) expressed as a pager policy.</p>
+
+<hr>
+
+<h2>A1 — Audit-write failure  ·  PAGE IMMEDIATELY</h2>
+
+<p>Handoff §3 scenario 1. A decision without an audit record violates the non-waivable audit</p>
+<p>principle (Constitution Principle 4; Success Dimension 4 → SOC 2).</p>
+
+<ul>
+<li><strong>Signal:</strong> count of <code>503 /problems/audit-unavailable</code> responses, plus any audit-write exception.</li>
+<li><strong>Query:</strong> §3 metrics catalog, "Audit-write failures" (<code>monitoring-config.md</code>).</li>
+<li><strong>Threshold:</strong> <code>&gt; 0</code> over any 5-minute window. Baseline is 0; there is no acceptable non-zero rate.</li>
+<li><strong>Severity:</strong> <strong>Page immediately.</strong></li>
+<li><strong>Routing:</strong> PagerDuty → on-call → escalate to Maya Chen if unacknowledged in 5 min.</li>
+<li><strong>Runbook:</strong> <code>RUNBOOK.md</code> → Failure scenarios → <strong>1. <code>503 /problems/audit-unavailable</code> on intake.</strong></li>
+<li><strong>First move:</strong> intake is failing <em>closed</em> (rejecting rather than writing an unaudited decision) —</li>
+</ul>
+<p>  that is correct behavior. Restore the audit sink; do not disable the audit gate to &quot;get intake back.&quot;</p>
+
+<h2>A2 — Over-merge / duplicate-integrity breach  ·  PAGE IMMEDIATELY</h2>
+
+<p>Handoff §3 scenario 2. Safety-critical, the highest-severity defect the product exists to prevent</p>
+<p>(BR-01, Constitution Principle 1). Covers <strong>both</strong> directions of the integrity failure: an</p>
+<p>over-merge (two distinct losses collapsed into one claim) and its opposite, a duplicate/under-merge</p>
+<p>that the safety invariant should have caught.</p>
+
+<ul>
+<li><strong>Signal:</strong> over-merge rate (one claim id reached by more than one distinct match key); any</li>
+</ul>
+<p>  merged no-policy pair; duplicate-claim signals for one loss.</p>
+<ul>
+<li><strong>Query:</strong> §3 metrics catalog, "Over-merge rate" (<code>monitoring-config.md</code>).</li>
+<li><strong>Threshold:</strong> over-merge rate <code>&gt; 0</code>, evaluated every 1 min. <strong>Zero-tolerance</strong> — the first</li>
+</ul>
+<p>  non-zero reading pages. Also fires if a no-policy pair (two policy-less reports of one loss)</p>
+<p>  resolves to a single claim id — that invariant must hold.</p>
+<ul>
+<li><strong>Severity:</strong> <strong>Page immediately.</strong></li>
+<li><strong>Routing:</strong> PagerDuty → on-call → <strong>Maya Chen (HIGH-risk sign-off owner)</strong>, looped in on the page,</li>
+</ul>
+<p>  not after.</p>
+<ul>
+<li><strong>Runbook:</strong> <code>RUNBOOK.md</code> → Escalation → **Matching/dedup behaving wrongly: roll back first,</li>
+</ul>
+<p>  diagnose second.** See also Failure scenario 2.</p>
+<ul>
+<li><strong>First move:</strong> <strong>roll back first, diagnose second.</strong> A matching/dedup defect is not debugged in</li>
+</ul>
+<p>  production while it keeps corrupting claim integrity. Trigger the deploy-dev rollback, then</p>
+<p>  investigate from the captured operation id.</p>
+
+<h2>A3 — <code>401</code> storm  ·  HIGH</h2>
+
+<p>Handoff §3 scenario 3. A spike in auth failures across endpoints means a bad or rotated service</p>
+<p>credential, or an auth misconfiguration.</p>
+
+<ul>
+<li><strong>Signal:</strong> rate of <code>401 /problems/unauthorized</code> across all endpoints.</li>
+<li><strong>Query:</strong> <code>requests | where url endswith &quot;/problems/unauthorized&quot; | summarize count() by bin(timestamp, 5m)</code>.</li>
+<li><strong>Threshold:</strong> <code>&gt; 20</code> in 5 min <strong>or</strong> <code>401</code> share of total requests <code>&gt; 25%</code> sustained over</li>
+</ul>
+<p>  10 min. (Steady state is ~0 — only occasional expired/typo credentials.)</p>
+<ul>
+<li><strong>Severity:</strong> <strong>High.</strong></li>
+<li><strong>Routing:</strong> PagerDuty (business hours) + <code>#harbor-claims-ops</code>.</li>
+<li><strong>Runbook:</strong> <code>RUNBOOK.md</code> → Failure scenarios → <strong>3. <code>401</code> storm on all endpoints.</strong></li>
+<li><strong>First move:</strong> confirm the dev credential in the client GitHub org vault is valid and current.</li>
+</ul>
+<p>  If exposure is suspected, this becomes a <strong>rotate-first</strong> security incident — see</p>
+<p>  <code>incident-response.md</code> P1-SEC.</p>
+
+<h2>A4 — Post-deploy health-probe failure  ·  HIGH</h2>
+
+<p>Handoff §3 scenario 4. <code>/health</code> not returning 200 after a deploy; the deploy SLO is 200 within</p>
+<p>~60 s (RTO ≤ 60 s).</p>
+
+<ul>
+<li><strong>Signal:</strong> <code>/health</code> result code, and the deploy-time readiness probe in the <code>deploy-dev</code> run.</li>
+<li><strong>Query:</strong> <code>requests | where url endswith &quot;/health&quot; | summarize failures = countif(resultCode != &quot;200&quot;) by bin(timestamp, 1m)</code>.</li>
+<li><strong>Threshold:</strong> any non-200 from <code>/health</code> for <code>&gt; 60 s</code> after a deploy, or a failed deploy-time probe.</li>
+<li><strong>Severity:</strong> <strong>High.</strong></li>
+<li><strong>Routing:</strong> PagerDuty + <code>#harbor-claims-ops</code>; alert carries the <code>deploy-dev</code> run id.</li>
+<li><strong>Runbook:</strong> <code>RUNBOOK.md</code> → Failure scenarios → <strong>4. Service unhealthy after deploy.</strong></li>
+<li><strong>First move:</strong> the pipeline's automatic rollback should already be firing — watch the run and let</li>
+</ul>
+<p>  it complete. Because the store is in-memory, a rollback is a clean instance swap with no data</p>
+<p>  migration to reverse (data is already gone on the restart either way — see A5).</p>
+
+<h2>A5 — Restart data-loss  ·  CORRELATION</h2>
+
+<p>Handoff §3 scenario 5. The in-memory store empties on restart (ADR-007). This is <strong>expected</strong> under</p>
+<p>the durable-store deferral; the alert exists so on-call <em>correlates</em> a spike of history-not-found</p>
+<p>with a known recycle instead of paging it as an outage.</p>
+
+<ul>
+<li><strong>Signal:</strong> App Service restart/instance-recycle events, correlated with <code>GET /history</code> 404s for</li>
+</ul>
+<p>  claims that should exist.</p>
+<ul>
+<li><strong>Query:</strong> §D3 durability queries (<code>monitoring-config.md</code>).</li>
+<li><strong>Threshold:</strong> any instance recycle <strong>followed by</strong> a rise in <code>/history</code> 404s.</li>
+<li><strong>Severity:</strong> <strong>Correlation</strong> (no page). Escalates to High <strong>only</strong> if 404s appear with <strong>no</strong></li>
+</ul>
+<p>  preceding recycle event — that would mean loss without a cause, which is a real bug.</p>
+<ul>
+<li><strong>Routing:</strong> <code>#harbor-claims-ops</code> only.</li>
+<li><strong>Runbook:</strong> <code>RUNBOOK.md</code> → <strong>In-memory store — operational consequences</strong> and Failure scenario 5.</li>
+<li><strong>First move:</strong> confirm a recycle preceded the 404s. If yes, this is by-design (ADR-007) — post the</li>
+</ul>
+<p>  correlation in the channel and stand down. If no, escalate.</p>
+
+<hr>
+
+<h2>Alert-to-scenario-to-baseline traceability</h2>
+
+<table><thead><tr>
+<th>Alert</th><th>Handoff §3</th><th>Baseline (§5 / success-criteria)</th><th>Severity</th>
+</tr></thead><tbody>
+<tr>
+<td>A1 Audit-write failure</td><td>Scenario 1</td><td>Audit-write failures = 0; 100% audited (Dim 4)</td><td>Page</td>
+</tr>
+<tr>
+<td>A2 Over-merge / duplicate</td><td>Scenario 2</td><td>Over-merge = 0 (Dim 1, HARD FAIL); no-policy pair never merges</td><td>Page</td>
+</tr>
+<tr>
+<td>A3 <code>401</code> storm</td><td>Scenario 3</td><td><code>401</code> ~0 steady-state</td><td>High</td>
+</tr>
+<tr>
+<td>A4 Post-deploy health</td><td>Scenario 4</td><td><code>/health</code> = 200 within ~60 s</td><td>High</td>
+</tr>
+<tr>
+<td>A5 Restart data-loss</td><td>Scenario 5</td><td>Recycle expected (ADR-007); loss-without-cause = bug</td><td>Correlation</td>
+</tr>
+</tbody></table>
+
+<p><strong>Not alerted, by decision:</strong> latency/throughput (observe-only until Phase 6); FR-15 late</p>
+<p>reconciliation (inert seam, ADR-008 — alerting it would imply a live feature). Idempotency % is</p>
+<p>covered operationally by A2&#x27;s family: an idempotency miss surfaces as a repeat that minted a second</p>
+<p>claim, which the over-merge/duplicate query catches; the D4 idempotency tile pages on any miss under</p>
+<p>the same zero-tolerance rule.</p>
+
+<p><strong>Prepared by:</strong> Harbor Claims pod (Monitoring) — 2026-07-24.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="incident-response-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📊</div>
+  <div class="artifact-title">
+    <h3>Incident Response</h3>
+    <div class="filename">incident-response.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Incident Response — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Monitoring (Phase 9) · <strong>Date:</strong> 2026-07-24 · <strong>Owner:</strong> Harbor Claims pod</p>
+<p><strong>Reads with:</strong> <code>alert-definitions.md</code> (what pages you), <code>07-documentation/RUNBOOK.md</code> (the</p>
+<p>copy-pasteable procedures), <code>08-deployment/phase9-handoff.md</code> (§8 escalation contacts)</p>
+
+<p>This playbook covers the top five alert types. It assumes you are the on-call engineer reading it</p>
+<p>mid-incident. Every procedure follows the same spine: <strong>detect → diagnose → resolve → communicate</strong>,</p>
+<p>and every incident ends by capturing two handles — the <strong>App Insights operation id</strong> and the</p>
+<p><strong><code>deploy-dev</code> run id</strong> — because they are what make the incident reconstructable and are the SOC 2</p>
+<p>evidence of what happened.</p>
+
+<p>&gt; <strong>Two reflexes to internalize before you read further:</strong></p>
+<p>&gt; 1. <strong>Matching/dedup defect → roll back first, diagnose second.</strong> Safety beats uptime.</p>
+<p>&gt; 2. <strong>Suspected secret exposure → rotate first, everything else second.</strong> Security beats all other work.</p>
+
+<hr>
+
+<h2>1. Incident classification</h2>
+
+<table><thead><tr>
+<th>Class</th><th>Definition</th><th>Examples</th><th>Response clock</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>P1</strong></td><td>Safety- or audit-integrity breach, or full outage. The product's core promise is violated <em>right now</em>.</td><td>Over-merge (A2); audit-write failure (A1); suspected secret exposure.</td><td>Ack ≤ 5 min; mitigate before diagnosis.</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td><td>Service degraded or a security-adjacent signal; core promise intact but at risk.</td><td><code>401</code> storm (A3); post-deploy health failure (A4).</td><td>Ack ≤ 30 min.</td>
+</tr>
+<tr>
+<td><strong>P3</strong></td><td>Expected-but-notable event needing correlation, or low-impact anomaly.</td><td>Restart data-loss (A5); isolated <code>/history</code> 404 with a known recycle.</td><td>Best-effort; correlate and log.</td>
+</tr>
+</tbody></table>
+
+<p>Class is assigned on impact, not on which alert fired. A <code>401</code> storm (normally P2) becomes <strong>P1-SEC</strong></p>
+<p>the moment credential <em>exposure</em> is suspected — exposure is a P1 regardless of request volume.</p>
+
+<hr>
+
+<h2>2. Response procedures</h2>
+
+<h3>P1-A1 — Audit-write failure (<code>503 /problems/audit-unavailable</code>)</h3>
+
+<ul>
+<li><strong>Detect:</strong> A1 pages; D4 audit-write-failure tile non-zero.</li>
+<li><strong>Diagnose:</strong> Open the App Insights operation id from the alert. Confirm intake is failing <em>closed</em></li>
+</ul>
+<p>  (returning 503, <strong>not</strong> writing unaudited decisions). Check <code>exceptions</code> for the audit-sink fault</p>
+<p>  (App Insights availability, dependency error).</p>
+<ul>
+<li><strong>Resolve:</strong> Restore the audit path. <strong>Do not</strong> disable the audit gate to recover intake throughput —</li>
+</ul>
+<p>  an unaudited decision is a worse outcome than a rejected one (Constitution Principle 4). Follow</p>
+<p>  <code>RUNBOOK.md</code> → Failure scenario 1.</p>
+<ul>
+<li><strong>Communicate:</strong> P1 notice to stakeholders (template §4). Note that no unaudited decisions were</li>
+</ul>
+<p>  written — that is the reassuring, and true, headline.</p>
+
+<h3>P1-A2 — Over-merge / duplicate-integrity breach</h3>
+
+<ul>
+<li><strong>Detect:</strong> A2 pages; D4 over-merge rate <code>&gt; 0</code>.</li>
+<li><strong>Resolve FIRST, diagnose second.</strong> This is the one procedure that inverts the spine on purpose.</li>
+</ul>
+<p>  Trigger the <code>deploy-dev</code> rollback to the last-known-good build immediately (<code>RUNBOOK.md</code> → Rollback).</p>
+<p>  Loop in <strong>Maya Chen (HIGH-risk sign-off owner)</strong> on the page, not after.</p>
+<ul>
+<li><strong>Diagnose (after rollback):</strong> From the operation id, pull the offending <code>IntakeDecision</code> events —</li>
+</ul>
+<p>  compare <code>matchKeyComponents</code> across the claim ids involved. A true over-merge means two distinct</p>
+<p>  match keys resolved to one claim; that points at the matching rule or the atomic compare-and-insert</p>
+<p>  (ADR-001/002). Reproduce with a failing test before any fix (constitution Principle 3).</p>
+<ul>
+<li><strong>Resolve (permanent):</strong> Fix behind the gated HIGH-risk pipeline (named sign-off + non-author</li>
+</ul>
+<p>  checker). Bump <code>ruleVersion</code> if the matching rule changed, so history stays replayable.</p>
+<ul>
+<li><strong>Communicate:</strong> P1 notice. Identify affected claim ids for manual adjuster reconciliation.</li>
+</ul>
+
+<h3>P2-A3 — <code>401</code> storm</h3>
+
+<ul>
+<li><strong>Detect:</strong> A3 fires; D1 <code>401</code> rate spike.</li>
+<li><strong>Diagnose:</strong> Is the dev credential in the client GitHub org vault valid and current? A recent</li>
+</ul>
+<p>  rotation without redeploy is the most common cause. **If exposure is suspected, stop and switch to</p>
+<p>  P1-SEC below — rotate first.**</p>
+<ul>
+<li><strong>Resolve:</strong> Refresh/redeploy the correct credential per <code>RUNBOOK.md</code> → Secrets. Confirm <code>401</code> rate</li>
+</ul>
+<p>  returns to ~0.</p>
+<ul>
+<li><strong>Communicate:</strong> P2 status to <code>#harbor-claims-ops</code>; stakeholder note only if intake was impaired.</li>
+</ul>
+
+<h3>P1-SEC — Suspected secret exposure (rotate-first)</h3>
+
+<ul>
+<li><strong>Detect:</strong> credential seen in a log/PR/screenshot, or an unexplained <code>401</code>/auth-pattern shift.</li>
+<li><strong>Resolve FIRST:</strong> <strong>Rotate the credential in the client org vault immediately, then redeploy.</strong></li>
+</ul>
+<p>  Security takes priority over all other work (<code>RUNBOOK.md</code> → Escalation; handoff §8).</p>
+<ul>
+<li><strong>Diagnose (after rotation):</strong> Audit App Insights for use of the <em>old</em> credential — search requests</li>
+</ul>
+<p>  by the prior auth fingerprint over the exposure window. Determine whether it was exercised.</p>
+<ul>
+<li><strong>Communicate:</strong> P1 security notice to Maya Chen and the sponsor (Priya Nadler). Record the rotation</li>
+</ul>
+<p>  time and the audit result as SOC 2 evidence.</p>
+
+<h3>P2-A4 — Post-deploy health failure</h3>
+
+<ul>
+<li><strong>Detect:</strong> A4 fires; <code>/health</code> non-200 after a deploy.</li>
+<li><strong>Diagnose/Resolve:</strong> The pipeline's automatic rollback should already be firing — watch the</li>
+</ul>
+<p>  <code>deploy-dev</code> run to completion (<code>RUNBOOK.md</code> → Rollback). Manual fallback only if automation stalls.</p>
+<p>  Because the store is in-memory, the swap is clean; there is no migration to reverse.</p>
+<ul>
+<li><strong>Communicate:</strong> P2 status with the <code>deploy-dev</code> run id; confirm <code>/health</code> = 200 restored.</li>
+</ul>
+
+<h3>P3-A5 — Restart data-loss</h3>
+
+<ul>
+<li><strong>Detect:</strong> A5 correlation alert; <code>/history</code> 404s rise.</li>
+<li><strong>Diagnose:</strong> Confirm an instance recycle <strong>preceded</strong> the 404s (D3). If yes → expected under</li>
+</ul>
+<p>  ADR-007. If <strong>no</strong> recycle preceded them → escalate to P1: loss without a cause is a real bug.</p>
+<ul>
+<li><strong>Resolve/Communicate:</strong> For the expected case, post the correlation in <code>#harbor-claims-ops</code> and</li>
+</ul>
+<p>  stand down. No page. Reference the in-memory-store consequences section of the runbook.</p>
+
+<hr>
+
+<h2>3. Escalation matrix</h2>
+
+<table><thead><tr>
+<th>Trigger</th><th>First responder</th><th>Escalate to</th><th>When</th>
+</tr></thead><tbody>
+<tr>
+<td>Any P1 (A1, A2, P1-SEC)</td><td>On-call engineer</td><td><strong>Maya Chen</strong> — Pod Lead / HIGH-risk sign-off</td><td>On the page (immediately)</td>
+</tr>
+<tr>
+<td>Matching/dedup wrong (A2)</td><td>On-call engineer</td><td>Maya Chen</td><td>Looped in at rollback, not after</td>
+</tr>
+<tr>
+<td>Secret exposure (P1-SEC)</td><td>On-call engineer</td><td>Maya Chen + <strong>Priya Nadler</strong> (Sponsor)</td><td>After rotation, before all-clear</td>
+</tr>
+<tr>
+<td>Deploy/health (A4)</td><td>On-call engineer</td><td><strong>Rob Feld</strong> — Setup Owner / deploy sign-off</td><td>If rollback does not restore health</td>
+</tr>
+<tr>
+<td>Unresolvable from runbook</td><td>On-call engineer</td><td>Maya Chen</td><td>After capturing both reconstruction handles</td>
+</tr>
+</tbody></table>
+
+<p><strong>Contacts (handoff §8):</strong> Rob Feld — Setup Owner / deploy sign-off. Maya Chen — Pod Lead /</p>
+<p>engagement owner / HIGH-risk sign-off. Priya Nadler — Sponsor / Client Product Owner.</p>
+
+<hr>
+
+<h2>4. Communication templates</h2>
+
+<p><strong>P1 — stakeholder notification (initial):</strong></p>
+<p>&gt; <strong>[P1] Harbor Claims intake — &lt;one-line impact&gt;.</strong> Detected &lt;time UTC&gt;. Current status:</p>
+<p>&gt; &lt;mitigating / rolled back / investigating&gt;. Claim integrity: &lt;no over-merge confirmed / affected</p>
+<p>&gt; ids under review&gt;. Audit trail: &lt;intact / being verified&gt;. Next update in 30 min.</p>
+<p>&gt; Op id <code>&amp;lt;appinsights-operation-id&amp;gt;</code>, deploy run <code>&amp;lt;deploy-dev-run-id&amp;gt;</code>.</p>
+
+<p><strong>P2 — ops-channel status:</strong></p>
+<p>&gt; <strong>[P2] &lt;alert&gt; on Harbor Claims.</strong> &lt;Symptom&gt;. Suspected cause: &lt;cause&gt;. Action: &lt;step&gt;.</p>
+<p>&gt; No claim-integrity or audit impact observed. Deploy run <code>&amp;lt;id&amp;gt;</code>.</p>
+
+<p><strong>Resolution / all-clear:</strong></p>
+<p>&gt; <strong>[RESOLVED] &lt;incident&gt;.</strong> Root cause: &lt;cause&gt;. Fix: &lt;what shipped / rolled back&gt;. Duration</p>
+<p>&gt; &lt;start&gt;–&lt;end&gt; UTC. Affected claims: &lt;none / ids + reconciliation status&gt;. Post-mortem: &lt;link/owner&gt;.</p>
+<p>&gt; Evidence: op id <code>&amp;lt;id&amp;gt;</code>, deploy run <code>&amp;lt;id&amp;gt;</code>, rotation time <code>&amp;lt;if applicable&amp;gt;</code>.</p>
+
+<hr>
+
+<h2>5. Post-incident process</h2>
+
+<ol>
+<li><strong>Capture the two handles.</strong> Every incident record MUST carry the <strong>App Insights operation id</strong></li>
+</ol>
+<p>   and the <strong><code>deploy-dev</code> run id</strong>. They are the reconstruction handles (runbook Escalation) and,</p>
+<p>   for A1/A2/P1-SEC, they are the SOC 2 evidence that the decision trail and the response are</p>
+<p>   auditable end to end.</p>
+<ol>
+<li><strong>Write the post-mortem</strong> within 3 business days for any P1, 5 for a P2. Blameless. Structure:</li>
+</ol>
+<p>   timeline (UTC) → impact (which claims, whether integrity/audit were touched) → root cause →</p>
+<p>   what caught it (which alert, how fast) → what to change (alert tuning, runbook gap, code fix).</p>
+<ol>
+<li><strong>SOC 2 evidence capture.</strong> For any incident touching audit integrity, claim integrity, or a</li>
+</ol>
+<p>   secret: file the operation id, the affected claim ids and their <code>ruleVersion</code>/<code>specId</code>, the</p>
+<p>   rotation time if applicable, and the resolution. This is what the next SOC 2 cycle (Q4 2026)</p>
+<p>   samples against Dimension 4 — 0 claim-integrity exceptions is the target.</p>
+<ol>
+<li><strong>Feed the retrospective.</strong> Every P1/P2 and its "what to change" line goes into</li>
+</ol>
+<p>   <code>project-retrospective.md</code> (or the next project&#x27;s) so the loop learns.</p>
+<ol>
+<li><strong>Verify the fix can fail.</strong> Any code fix lands test-first with a test that reproduces the</li>
+</ol>
+<p>   incident (Constitution Principle 3) before it is called resolved.</p>
+
+<p><strong>Prepared by:</strong> Harbor Claims pod (Monitoring) — 2026-07-24.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="project-retrospective-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🔄</div>
+  <div class="artifact-title">
+    <h3>Project Retrospective</h3>
+    <div class="filename">project-retrospective.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Project Retrospective — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Monitoring (Phase 9) · <strong>Date:</strong> 2026-07-24 · <strong>Owner:</strong> Harbor Claims pod</p>
+<p><strong>Scope:</strong> the whole engagement, Discovery (Phase 0) through Monitoring (Phase 9).</p>
+<p><strong>Reads with:</strong> <code>00-discovery/success-criteria.md</code>, <code>03-foundation/risk-tier-map.md</code>, the ADR set,</p>
+<p><code>08-deployment/phase9-handoff.md</code></p>
+
+<p>This is the engagement retrospective — the most important Phase 9 artifact regardless of project</p>
+<p>type. It records what the method delivered, what went well, what to improve, and the deferrals we</p>
+<p>are carrying into the final report <strong>as deferrals, not as done.</strong> No platitudes; specifics only.</p>
+
+<h2>What the method delivered</h2>
+
+<p>A first-notice-of-loss intake service that is <strong>idempotent and safe by construction</strong>:</p>
+
+<ul>
+<li><strong>0 over-merge.</strong> Two distinct losses are never confused for one claim (BR-01, Constitution</li>
+</ul>
+<p>  Principle 1). Enforced by the match-key model (ADR-001) and atomic compare-and-insert (ADR-002),</p>
+<p>  proven test-first, and now watched in prod at zero-tolerance (<code>alert-definitions.md</code> A2).</p>
+<ul>
+<li><strong>100% idempotent intake.</strong> A same-loss-in-window repeat returns the original claim id</li>
+</ul>
+<p>  (<code>MatchedExisting</code>) — verified live by the deploy smoke test&#x27;s identical-body pair.</p>
+<ul>
+<li><strong>100% audited.</strong> Every intake decision — Created, MatchedExisting, Rejected (advisory) — emits a</li>
+</ul>
+<p>  structured, queryable record carrying <code>decisionOutcome</code>, <code>matchKeyComponents</code>, <code>ruleVersion</code>,</p>
+<p>  <code>specId</code> (Principle 4, Dimension 4). This is what closes the two Q4 2025 SOC 2 exceptions.</p>
+<ul>
+<li><strong>Expected failures are values, not exceptions.</strong> Validation and business-rule rejections surface</li>
+</ul>
+<p>  through <code>Result&amp;lt;T&amp;gt;</code>; exceptions are reserved for genuine faults (Principle 2).</p>
+
+<h2>What went well — with specifics</h2>
+
+<ul>
+<li><strong>The HIGH-risk tiering paid for itself.</strong> The risk-tier map put the matching decision, the store,</li>
+</ul>
+<p>  the no-policy path, and the audit unit-of-work at HIGH, which forced named sign-off + non-author</p>
+<p>  checker on exactly the code where a defect is unrecoverable. The most valuable single instance was</p>
+<p>  <strong>spec 0016</strong>, the HIGH-risk matching/dedup loop: the gated review caught an over-merge edge case</p>
+<p>  under concurrency <em>before</em> it shipped, which is the failure this product most exists to prevent.</p>
+<ul>
+<li><strong>Audit-in-the-decision-unit-of-work (ADR-005).</strong> Writing the audit record inside the same unit of</li>
+</ul>
+<p>  work as the decision made &quot;every action auditable&quot; a structural guarantee, not a discipline. Under</p>
+<p>  A1 the service fails <em>closed</em> — it would rather reject than write an unaudited decision.</p>
+<ul>
+<li><strong>Advisory no-policy path (ADR-006).</strong> Modeling policy-less reports as advisory audit-only, never</li>
+</ul>
+<p>  merged, kept the safety invariant clean: two policy-less reports of one loss stay two claim ids.</p>
+<ul>
+<li><strong>Promote-never-rebuild deploy.</strong> Deployment promoted the exact CI-built artifact behind gates that</li>
+</ul>
+<p>  cannot be bypassed; smoke test proved the idempotency contract live in one identical-body pair.</p>
+
+<h2>What didn&#x27;t — honest, no blame</h2>
+
+<ul>
+<li><strong>The in-memory store (ADR-007) is the sharpest edge.</strong> It was the right v1 scope decision, but it</li>
+</ul>
+<p>  means a restart loses all claims and history. Every downstream artifact — runbook, deploy strategy</p>
+<p>  (single instance, direct replacement), monitoring (D3, A5) — had to bend around it. It is</p>
+<p>  correct-for-v1 and genuinely limiting at the same time.</p>
+<ul>
+<li><strong>Performance was never validated.</strong> NFR-01/02/11 targets exist but Phase 6 load validation was</li>
+</ul>
+<p>  deferred, so latency/throughput ship as observe-only. We can watch them; we cannot yet alert on</p>
+<p>  them. That is an honest gap, not a hidden one.</p>
+<ul>
+<li><strong>Single environment.</strong> There is one dev App Service and one App Insights resource. "Production"</li>
+</ul>
+<p>  here is the dev environment for the engagement — there is no separate prod to promote into.</p>
+
+<h2>SDLC phase-by-phase review</h2>
+
+<table><thead><tr>
+<th>Phase</th><th>Added value?</th><th>Gate caught issues?</th><th>Artifacts referenced later?</th>
+</tr></thead><tbody>
+<tr>
+<td>0 Discovery</td><td>High — success-criteria's four dimensions became the alert baselines verbatim.</td><td>HITL scope gate held.</td><td>success-criteria referenced through Phase 9.</td>
+</tr>
+<tr>
+<td>1 Requirements</td><td>High — FR/NFR split let FR-15 be deferred cleanly.</td><td>—</td><td>NFRs referenced (unvalidated) in monitoring.</td>
+</tr>
+<tr>
+<td>2 Design (ADRs)</td><td>Very high — the 8 ADRs are the spine of every later decision.</td><td>Design review.</td><td>ADR-001/002/005/006/007/008 all cited in Ph 9.</td>
+</tr>
+<tr>
+<td>3 Foundation</td><td>High — risk-tier map drove agent permissions and sign-off depth.</td><td>Risk tiering.</td><td>risk-tier-map cited in retro + incident escalation.</td>
+</tr>
+<tr>
+<td>(build)</td><td>High — test-first held; spec 0016 gate caught the over-merge edge.</td><td><strong>Yes — spec 0016 HIGH-risk loop.</strong></td><td>—</td>
+</tr>
+<tr>
+<td>7 Documentation</td><td>High — RUNBOOK is the backbone of incident-response.</td><td>Doc review.</td><td>RUNBOOK referenced by every Ph 9 alert.</td>
+</tr>
+<tr>
+<td>8 Deployment</td><td>High — gated promote, automatic rollback, live smoke proof.</td><td>Deploy gates (coverage, analyzer, correctness, security).</td><td>phase9-handoff drove all of Phase 9.</td>
+</tr>
+<tr>
+<td>9 Monitoring</td><td>Proves the criteria in prod; carries the deferrals to Close.</td><td>Exit gate.</td><td>Feeds Close.</td>
+</tr>
+</tbody></table>
+
+<p><strong>Which gates were real vs rubber-stamped:</strong> the HIGH-risk sign-off on spec 0016 was the highest-value</p>
+<p>gate and demonstrably caught a defect. The coverage/analyzer/security gates in <code>deploy-dev</code> were</p>
+<p>enforced (no bypass path) and green. No gate was rubber-stamped; the scope-cut decisions (FR-15,</p>
+<p>durable store, Phase 6) were explicit HITL calls with named confirmation, not silent drops.</p>
+
+<p><strong>Which artifacts were written and never read:</strong> none material — the handoff chain (each phaseN-handoff)</p>
+<p>was consistently the entry point for the next phase, which is the strongest signal the artifacts</p>
+<p>earned their cost.</p>
+
+<h2>Technical debt log</h2>
+
+<table><thead><tr>
+<th>Debt</th><th>Origin</th><th>Priority</th><th>Suggested resolution timing</th>
+</tr></thead><tbody>
+<tr>
+<td>In-memory, non-durable store (RPO = since last start)</td><td>ADR-007</td><td>High</td><td>With the durable-store decision — next engagement increment. Blocks any real prod SLA.</td>
+</tr>
+<tr>
+<td>Performance unvalidated (latency/throughput observe-only)</td><td>Phase 6 deferral</td><td>Medium-High</td><td>Phase 6 (Performance) — must precede an SLA-backed prod.</td>
+</tr>
+<tr>
+<td>FR-15 late-policy-number reconciliation (inert <code>IReconciliationHook</code>, no caller)</td><td>ADR-008</td><td>Medium</td><td>When the durable store lands; the seam exists so this is additive, not a rewrite.</td>
+</tr>
+<tr>
+<td>Single instance / single environment</td><td>Deploy scope</td><td>Medium</td><td>Tied to the durable-store decision — HA needs a shared store first.</td>
+</tr>
+</tbody></table>
+
+<p>None of this debt is silent: each item is carried explicitly into the Close final report.</p>
+
+<h2>Patterns to reuse</h2>
+
+<ul>
+<li><strong>Tier risk before writing code, and make the tier drive sign-off depth.</strong> The risk-tier map is</li>
+</ul>
+<p>  the single highest-leverage artifact — reuse it on every safety-critical build.</p>
+<ul>
+<li><strong>Put the audit write inside the decision's unit of work.</strong> Auditability becomes structural.</li>
+<li><strong>Model expected failures as <code>Result&lt;T&gt;</code> values.</strong> Keeps exceptions meaningful and the control flow</li>
+</ul>
+<p>  honest.</p>
+<ul>
+<li><strong>Carry deferrals through every handoff explicitly.</strong> Nothing shipped is claimed as done; nothing</li>
+</ul>
+<p>  deferred is quietly dropped. This retro exists because that discipline was maintained.</p>
+<ul>
+<li><strong>Prove the core contract live in the smoke test</strong> (identical-body pair → same claim id).</li>
+</ul>
+
+<h2>Patterns to avoid</h2>
+
+<ul>
+<li><strong>Do not defer the durability decision as far as this again.</strong> In-memory-behind-an-interface was</li>
+</ul>
+<p>  the right <em>shape</em>, but the store limitation shaped four downstream artifacts; deciding durability</p>
+<p>  earlier would have reduced that blast radius.</p>
+<ul>
+<li><strong>Do not ship an NFR as a target without scheduling its validation.</strong> Observe-only latency is</li>
+</ul>
+<p>  acceptable only because Phase 6 is explicitly named as its owner; an unscheduled NFR is just an</p>
+<p>  unmonitored promise.</p>
+<ul>
+<li><strong>Do not run two instances of this service</strong> while the store is in-memory — concurrency across</li>
+</ul>
+<p>  instances can open duplicate claims for one loss (the reason for single-instance direct-replacement</p>
+<p>  deploy). Avoid until a shared durable store exists.</p>
+
+<h2>User feedback summary</h2>
+
+<p>No end-user feedback channel was live during this engagement window — the service runs in the single</p>
+<p>dev environment with intake exercised by the pod smoke tests and the client sponsor&#x27;s walkthrough, not</p>
+<p>by policyholders in the field. The <code>feedback-synthesizer</code> pass had no GitHub-issue / support-ticket</p>
+<p>corpus to analyze. The one qualitative signal available — the sponsor (Priya Nadler) confirming the</p>
+<p>FR-15 and durable-store deferrals — is recorded as an accepted scope decision, not a complaint. First</p>
+<p>real user feedback should be expected only after a durable-store, real-traffic increment; the Close</p>
+<p>handoff flags standing up that channel.</p>
+
+<p><strong>Prepared by:</strong> Harbor Claims pod (Monitoring) — 2026-07-24.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="close-handoff-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🤝</div>
+  <div class="artifact-title">
+    <h3>Close Handoff</h3>
+    <div class="filename">close-handoff.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Monitoring → Close Handoff — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Monitoring (Phase 9) → Close (terminal) · <strong>Date:</strong> 2026-07-24 · <strong>Owner:</strong> Harbor Claims pod</p>
+<p><strong>Reads with:</strong> all of <code>09-monitoring/</code>, <code>08-deployment/phase9-handoff.md</code>,</p>
+<p><code>00-discovery/success-criteria.md</code>, <code>07-documentation/RUNBOOK.md</code></p>
+
+<p>Close is the terminal phase. This handoff gives it the three things it needs to close the</p>
+<p>engagement honestly: <strong>confirmation the client can operate the service</strong>, **the access and</p>
+<p>knowledge still to transfer<strong>, and </strong>the open deferrals to record in the final report** so nothing</p>
+<p>shipped is claimed as done and nothing deferred is quietly dropped.</p>
+
+<hr>
+
+<h2>1. Can the client operate the service? — Yes, with one named constraint</h2>
+
+<p>The service is operable today by the on-call procedures already written:</p>
+
+<ul>
+<li><strong>Runbook is complete and alert-linked.</strong> <code>07-documentation/RUNBOOK.md</code> covers deploy, rollback,</li>
+</ul>
+<p>  config, secrets, audit reconstruction, and the top-5 failure scenarios — each now backed by a live</p>
+<p>  alert (<code>alert-definitions.md</code>) and a response procedure (<code>incident-response.md</code>).</p>
+<ul>
+<li><strong>Monitoring is live.</strong> Four App Insights dashboards (request health, decision outcomes,</li>
+</ul>
+<p>  durability/restart, safety KPIs) and five alerts, one per failure scenario. The two zero-tolerance</p>
+<p>  guardrails (audit-write failure, over-merge) page immediately.</p>
+<ul>
+<li><strong>The core contract is proven in prod.</strong> The deploy smoke test's identical-body pair returned the</li>
+</ul>
+<p>  same claim id (<code>Created</code> then <code>MatchedExisting</code>) — idempotency and safety are demonstrated live,</p>
+<p>  not just in CI.</p>
+<ul>
+<li><strong>Production KPI status at handoff:</strong> over-merge rate = 0, idempotency = 100%, audit-write failures</li>
+</ul>
+<p>  = 0, <code>/health</code> = 200. All four success dimensions are being met in the running environment.</p>
+
+<p><strong>The named constraint:</strong> the store is in-memory and non-durable (ADR-007). The client can operate</p>
+<p>the service <em>as scoped</em> — a restart is a clean, expected event, and the channel fallback covers</p>
+<p>correctness — but they must understand there is no durable claim history across a restart until the</p>
+<p>durable-store decision is taken. This is an operating characteristic to acknowledge at sign-off, not</p>
+<p>a defect to fix before Close.</p>
+
+<hr>
+
+<h2>2. Access and knowledge still to transfer</h2>
+
+<p>Close must confirm each of these is handed to the client, or explicitly logged as retained by the pod:</p>
+
+<table><thead><tr>
+<th>Item</th><th>Current state</th><th>Close action</th>
+</tr></thead><tbody>
+<tr>
+<td>App Insights resource access</td><td>Pod-held</td><td>Grant client ops the dashboards + alert-rule read/edit.</td>
+</tr>
+<tr>
+<td>PagerDuty / on-call routing</td><td>Points at pod (Maya Chen escalation)</td><td>Decide whether on-call transfers to client or stays with the pod; record the choice.</td>
+</tr>
+<tr>
+<td>GitHub org vault (dev credential)</td><td>Client-owned vault, pod has access</td><td>Confirm client can rotate <code>HARBOR_DEV_CREDENTIAL</code> independently; walk the rotate-first procedure.</td>
+</tr>
+<tr>
+<td><code>deploy-dev</code> pipeline ownership</td><td>Pod-operated</td><td>Transfer or co-sign deploy authority (currently Rob Feld / setup owner).</td>
+</tr>
+<tr>
+<td>Runbook + incident playbook walkthrough</td><td>Written</td><td>Live walkthrough with client on-call; confirm they can execute rollback-first and rotate-first unaided.</td>
+</tr>
+<tr>
+<td>SOC 2 evidence procedure</td><td>Defined (incident-response §5)</td><td>Confirm client audit team knows how to pull operation id + <code>ruleVersion</code>/<code>specId</code> per claim.</td>
+</tr>
+</tbody></table>
+
+<p><strong>Knowledge transfer is the long pole, not access.</strong> The two reflexes an operator must own before</p>
+<p>Close signs off: <strong>matching/dedup defect → roll back first</strong>, and **suspected secret exposure →</p>
+<p>rotate first**. Close should verify these by walkthrough, not assume them from the document.</p>
+
+<hr>
+
+<h2>3. Open deferrals to record in the final report</h2>
+
+<p>These are carried forward as deferrals — confirmed, owned, and not regressed. Close must record each</p>
+<p>in the final report so the engagement&#x27;s true state is unambiguous:</p>
+
+<ol>
+<li><strong>FR-15 late-policy-number reconciliation — deferred (ADR-008).</strong> Inert <code>IReconciliationHook</code></li>
+</ol>
+<p>   seam, no caller. Not a live feature; not monitored or alerted. Deferral confirmed with the sponsor,</p>
+<p>   Priya Nadler. Additive when the durable store lands — not a rewrite.</p>
+<ol>
+<li><strong>Durable store — deferred (ADR-007).</strong> v1 is in-memory and non-durable. No backup/restore/migration</li>
+</ol>
+<p>   exists because no database exists. This is the gating decision for HA, multi-instance, and an</p>
+<p>   SLA-backed prod. Revisit as the next increment.</p>
+<ol>
+<li><strong>Performance validation — deferred to Phase 6.</strong> NFR-01/02/11 latency/throughput are observe-only;</li>
+</ol>
+<p>   dashboards watch them but no SLA alert fires. Phase 6 (Performance) owns turning the observed</p>
+<p>   baseline into validated thresholds. Must precede any performance SLA commitment.</p>
+
+<p>None of these is a surprise at Close — each was an explicit HITL scope decision with named</p>
+<p>confirmation, tracked through every handoff to here.</p>
+
+<hr>
+
+<h2>4. What Close must produce</h2>
+
+<p>Close is the terminal phase; its four artifacts close the loop:</p>
+
+<ol>
+<li><strong><code>final-handoff-report</code></strong> — the engagement's end-state: success dimensions met in prod (0</li>
+</ol>
+<p>   over-merge, 100% idempotent, 100% audited), the operating constraint (in-memory store), and the</p>
+<p>   three open deferrals from §3 recorded as deferrals, not done.</p>
+<ol>
+<li><strong><code>harness-audit</code></strong> — confirmation the SDLC harness ran as intended: gates enforced (no bypass</li>
+</ol>
+<p>   path), the HIGH-risk sign-off exercised (spec 0016 caught a real over-merge edge), artifacts</p>
+<p>   consumed downstream, deferrals tracked end to end.</p>
+<ol>
+<li><strong><code>close-gate-evidence</code></strong> — the exit-gate evidence: all P0 features observable, one alert per</li>
+</ol>
+<p>   critical failure mode, incident playbook covering the top 5, retrospective complete, stakeholder</p>
+<p>   sign-off recorded. The production KPI snapshot (§1) is the substantive evidence.</p>
+<ol>
+<li><strong><code>access-revocation-checklist</code></strong> — the mirror of §2: for every access the pod holds (App Insights,</li>
+</ol>
+<p>   vault, pipeline, PagerDuty), either transfer to the client or revoke, each line signed off, so no</p>
+<p>   pod-held credential or standing access outlives the engagement.</p>
+
+<hr>
+
+<h2>5. Sign-off chain for Close</h2>
+
+<ul>
+<li><strong>Setup Owner / deploy sign-off:</strong> Rob Feld</li>
+<li><strong>Pod Lead / engagement owner / HIGH-risk sign-off:</strong> Maya Chen</li>
+<li><strong>Sponsor / Client Product Owner:</strong> Priya Nadler (owns acceptance of the three deferrals)</li>
+</ul>
+
+<p><strong>Prepared by:</strong> Harbor Claims pod (Monitoring) — 2026-07-24.</p>
+</div>
+</div>
+
+  <div class="report-footer">
+    <span>claude-code-sdlc — Phase 9 Report</span>
+    <span>2026-07-24 12:36 UTC</span>
+  </div>
+</main>
+
+<script>
+// Highlight active nav item on scroll
+const sections = document.querySelectorAll('.artifact-section');
+const navLinks = document.querySelectorAll('.sidebar-nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'dark', themeVariables: { primaryColor: '#a78bfa', primaryTextColor: '#e2e8f0', lineColor: '#64748b', secondaryColor: '#1e293b', tertiaryColor: '#0f172a' } });
+</script>
+</body>
+</html>

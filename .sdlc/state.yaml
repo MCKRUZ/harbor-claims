@@ -3,8 +3,8 @@ profile_id: harbor-mutual
 project_name: Harbor Claims
 created_at: '2026-07-23T22:12:53.009249+00:00'
 project_type: service
-current_phase: '9'
-phase_name: monitoring
+current_phase: close
+phase_name: close
 phases:
   '0':
     name: discovery
@@ -126,16 +126,25 @@ phases:
       smoke-test-results.md: sha256:e5323ec2960af7c0
   '9':
     name: monitoring
-    status: active
+    status: completed
     entered_at: '2026-07-24T12:29:42.333878+00:00'
-    completed_at: null
-    gate_results: {}
+    completed_at: '2026-07-24T12:36:49.935740+00:00'
+    gate_results: &id008
+      passed: 10
+      failed: 0
+      manual: 2
+      signed_off_by: Maya Chen
     artifacts: []
-    artifact_checksums: {}
+    artifact_checksums:
+      alert-definitions.md: sha256:c2e03580bed4c5f8
+      close-handoff.md: sha256:e9fb7a49f762a51d
+      incident-response.md: sha256:1e08bae901d0b6ef
+      monitoring-config.md: sha256:6a1aee7dffb12f6d
+      project-retrospective.md: sha256:ffdaadc2e6feaa17
   close:
     name: close
-    status: pending
-    entered_at: null
+    status: active
+    entered_at: '2026-07-24T12:36:49.935740+00:00'
     completed_at: null
     gate_results: {}
     artifacts: []
@@ -169,3 +178,7 @@ history:
   to: '9'
   at: '2026-07-24T12:29:42.333878+00:00'
   gate_results: *id007
+- from: '9'
+  to: close
+  at: '2026-07-24T12:36:49.935740+00:00'
+  gate_results: *id008
