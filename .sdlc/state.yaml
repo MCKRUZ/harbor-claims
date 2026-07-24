@@ -3,8 +3,8 @@ profile_id: harbor-mutual
 project_name: Harbor Claims
 created_at: '2026-07-23T22:12:53.009249+00:00'
 project_type: service
-current_phase: '3'
-phase_name: foundation
+current_phase: build
+phase_name: build
 phases:
   '0':
     name: discovery
@@ -65,16 +65,24 @@ phases:
       phase3-handoff.md: sha256:6011c5731410c1e1
   '3':
     name: foundation
-    status: active
+    status: completed
     entered_at: '2026-07-24T12:01:07.091642+00:00'
-    completed_at: null
-    gate_results: {}
+    completed_at: '2026-07-24T12:11:16.721758+00:00'
+    gate_results: &id004
+      passed: 8
+      failed: 3
+      manual: 4
+      signed_off_by: Rob Feld
     artifacts: []
-    artifact_checksums: {}
+    artifact_checksums:
+      build-handoff.md: sha256:f623bb597e28de61
+      cadence-plan.md: sha256:8dd4910066703399
+      foundation-report.md: sha256:756c2b68f27902c6
+      risk-tier-map.md: sha256:f239ac70f497f9b9
   build:
     name: build
-    status: pending
-    entered_at: null
+    status: active
+    entered_at: '2026-07-24T12:11:16.721758+00:00'
     completed_at: null
     gate_results: {}
     artifacts: []
@@ -124,3 +132,7 @@ history:
   to: '3'
   at: '2026-07-24T12:01:07.091642+00:00'
   gate_results: *id003
+- from: '3'
+  to: build
+  at: '2026-07-24T12:11:16.721758+00:00'
+  gate_results: *id004

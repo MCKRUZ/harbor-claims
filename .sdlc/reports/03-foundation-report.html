@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 3: Foundation — Harbor Claims</title>
+<style>
+/* Reset & base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #21242f;
+  --border: #2d3147;
+  --accent: #6c8ef7;
+  --accent2: #a78bfa;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --orange: #fb923c;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --code-bg: #0d1117;
+  --radius: 8px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.65;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 260px;
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 24px 0;
+  z-index: 100;
+}
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-header .phase-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+.sidebar-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.sidebar-header .project-name {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  transition: all .15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active {
+  color: var(--text);
+  background: var(--surface2);
+  border-left-color: var(--accent);
+}
+.sidebar-nav .nav-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-status.found { background: var(--green); }
+.nav-status.missing { background: var(--red); }
+
+.gate-summary {
+  margin: 16px 20px 0;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.gate-summary h4 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.gate-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 3px 0;
+}
+.gate-item .gate-icon { font-size: 13px; }
+.gate-item.pass { color: var(--green); }
+.gate-item.fail { color: var(--red); }
+.gate-item.warn { color: var(--yellow); }
+
+/* Main content */
+#main {
+  margin-left: 260px;
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 1100px;
+}
+
+/* Page header */
+.page-header {
+  margin-bottom: 40px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header .meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.page-header .subtitle {
+  color: var(--muted);
+  font-size: 15px;
+}
+.artifact-count {
+  display: flex;
+  gap: 20px;
+  margin-top: 20px;
+}
+.count-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.count-chip .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* Artifact sections */
+.artifact-section {
+  margin-bottom: 56px;
+  scroll-margin-top: 20px;
+}
+.artifact-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.artifact-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.artifact-icon.found { background: rgba(74,222,128,.12); }
+.artifact-icon.missing { background: rgba(248,113,113,.12); }
+.artifact-title h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.artifact-title .filename {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+.artifact-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.artifact-badge.found { background: rgba(74,222,128,.15); color: var(--green); }
+.artifact-badge.missing { background: rgba(248,113,113,.15); color: var(--red); }
+
+.artifact-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+}
+.artifact-body.missing-body {
+  border-style: dashed;
+  border-color: var(--red);
+  background: rgba(248,113,113,.04);
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.artifact-body.missing-body .missing-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+.artifact-body.missing-body h4 {
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+/* Markdown content styling */
+.artifact-body h1 { font-size: 22px; margin: 24px 0 12px; color: var(--accent); }
+.artifact-body h2 { font-size: 18px; margin: 20px 0 10px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.artifact-body h3 { font-size: 15px; margin: 16px 0 8px; color: var(--text); }
+.artifact-body h4 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.artifact-body p { margin: 10px 0; color: var(--text); }
+.artifact-body ul, .artifact-body ol { margin: 8px 0 8px 24px; }
+.artifact-body li { margin: 4px 0; }
+.artifact-body strong { color: var(--text); font-weight: 700; }
+.artifact-body em { color: var(--accent2); font-style: italic; }
+.artifact-body code {
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #7dd3fc;
+}
+.artifact-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.artifact-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.artifact-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13.5px;
+}
+.artifact-body th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  padding: 10px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+}
+.artifact-body td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+.artifact-body tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.artifact-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.artifact-body a { color: var(--accent); text-decoration: none; }
+.artifact-body a:hover { text-decoration: underline; }
+
+/* Footer */
+.report-footer {
+  margin-top: 60px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="phase-badge">Phase 3</div>
+    <h2>Foundation</h2>
+    <div class="project-name">Harbor Claims</div>
+  </div>
+  <div class="sidebar-nav">
+    <a href="#foundation-report-md"><span class="nav-status found"></span>Foundation Report</a>
+    <a href="#risk-tier-map-md"><span class="nav-status found"></span>Risk Tier Map</a>
+    <a href="#cadence-plan-md"><span class="nav-status found"></span>Cadence Plan</a>
+    <a href="#build-handoff-md"><span class="nav-status found"></span>Build Loop Handoff</a>
+  </div>
+  <div class="gate-summary">
+    <h4>Exit Gate Status</h4>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Foundation Report</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Risk Tier Map</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Cadence Plan</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Build Loop Handoff</div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="page-header">
+    <div class="meta">
+      <span>🗓 Generated: 2026-07-24 12:11 UTC</span>
+      <span>📁 Profile: harbor-mutual</span>
+      <span>📍 Phase 3 of 9</span>
+    </div>
+    <h1>Phase 3: Foundation</h1>
+    <p class="subtitle">Build the factory: install and adapt the harness, stand up the rails (CI/CD + gates) and dev infrastructure, and run a thin walking skeleton end-to-end through the full Build loop into the dev environment. The hinge where documents stop and software starts.</p>
+    <div class="artifact-count">
+      <div class="count-chip">
+        <div class="dot" style="background:var(--green)"></div>
+        4 artifacts present
+      </div>
+      <div class="count-chip">
+        <div class="dot" style="background:var(--red)"></div>
+        0 artifacts missing
+      </div>
+    </div>
+  </div>
+
+  <div class="artifact-section" id="foundation-report-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🔍</div>
+  <div class="artifact-title">
+    <h3>Foundation Report</h3>
+    <div class="filename">foundation-report.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Foundation Report — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Foundation (Phase 3) · <strong>Date:</strong> 2026-07-24</p>
+<p><strong>Sponsor:</strong> Priya Nadler · <strong>Engagement owner:</strong> Maya Chen</p>
+<p><strong>Setup Owner / gate sign-off:</strong> Rob Feld · <strong>Harness both-eyes deputy:</strong> Wes Carter</p>
+<p><strong>Reads with:</strong> <code>risk-tier-map.md</code>, <code>cadence-plan.md</code>, <code>build-handoff.md</code>, <code>../02-design/phase3-handoff.md</code></p>
+
+<p>Foundation answers four questions and nothing else: **Is the harness real and adapted?</p>
+<p>Are the rails real and enforced? Does the loop actually run? Is the architecture real?**</p>
+<p>This report answers all four with evidence, not assertion. The full feature backlog, the</p>
+<p>test and production environments, and any breadth beyond the thinnest skeleton are out of</p>
+<p>scope here — they belong to Build (<code>build-handoff.md</code>).</p>
+
+<hr>
+
+<h2>1. Harness summary — the factory is installed and adapted</h2>
+
+<p>Installed from the <code>claude-code-sdlc</code> plugin (<code>harness-manifest.json</code>: plugin <code>0.10.0</code>,</p>
+<p>packs <code>stacks/dotnet</code> + <code>cicd/github</code>, profile <code>harbor-mutual</code>, installed 2026-07-17).</p>
+<p>Every file is checksummed in the manifest so drift is detectable.</p>
+
+<table><thead><tr>
+<th>Component</th><th>Installed under <code>.claude/</code></th><th>Adapted to Harbor Claims</th>
+</tr></thead><tbody>
+<tr>
+<td>Agents</td><td><code>architect</code>, <code>planner</code>, <code>build-error-resolver</code>, <code>debugger</code>, <code>grader</code>, <code>security-reviewer</code></td><td>Grader and security-reviewer read the FNOL rubrics (<code>.github/profile/rubrics/</code>); planner works to the S1–S10 section spine</td>
+</tr>
+<tr>
+<td>Skills</td><td><code>spec-writer</code>, <code>test-writer</code>, <code>pr-writer</code>, <code>api-pattern</code>, <code>api-pattern-dotnet</code>, <code>diagnose</code>, <code>eval-builder</code></td><td><code>.NET</code> API pattern and the eval-builder tuned to the matching/audit corpus</td>
+</tr>
+<tr>
+<td>Hooks</td><td><code>review-gate</code> (PreToolUse/Bash), <code>stop-gate</code> (Stop), <code>save-review-receipt</code> (both <code>.ps1</code>/<code>.sh</code> twins)</td><td>Stop gate builds the <code>.slnx</code> and runs xUnit; source glob targets the .NET tree</td>
+</tr>
+<tr>
+<td>Rules</td><td><code>clean-architecture.md</code>, <code>testing.md</code></td><td>Encode Result<T>, immutability, the 400-line file / 50-line function limits, TDD</td>
+</tr>
+<tr>
+<td>Settings</td><td><code>.claude/settings.json</code></td><td>Least-privilege permission split (below); harness/security paths are <code>ask</code>, destructive git is <code>deny</code></td>
+</tr>
+</tbody></table>
+
+<p><strong><code>CLAUDE.md</code> adaptation.</strong> The agent-facing risk taxonomy in <code>CLAUDE.md</code> mirrors</p>
+<p><code>risk-tier-map.md</code> exactly — agents see the same HIGH/MEDIUM/LOW map the humans do, so an</p>
+<p>agent touching the matching decision or the audit path knows it is on the HIGH ladder</p>
+<p>before it writes a line.</p>
+
+<p><strong>Least-privilege permission posture (<code>settings.json</code>).</strong> <code>allow</code> covers read-only and</p>
+<p>build/test verbs (<code>dotnet build|test|restore|run|format</code>, read-only <code>git</code>/<code>gh</code>). <code>ask</code></p>
+<p>guards every dangerous surface: <code>Edit(.github/**)</code>, <code>Edit(.claude/settings.json)</code>,</p>
+<p><code>Edit(.claude/hooks/&lt;strong&gt;)</code>, <code>scripts/rails/&lt;/strong&gt;</code>, <code>&lt;strong&gt;/Auth|Identity|Security/&lt;/strong&gt;</code>,</p>
+<p><code>&lt;strong&gt;/Migrations/&lt;/strong&gt;</code>, <code>infra/&lt;em&gt;*</code>, <code>&lt;/em&gt;.csproj</code>, <code>DependencyInjection.cs</code>, package adds, and</p>
+<p><code>git push</code>. <code>deny</code> hard-blocks <code>git push --force*</code>, <code>git reset --hard</code>, and reads of</p>
+<p><code>.env</code>, <code>secrets/&lt;em&gt;*</code>, <code>&lt;/em&gt;.pfx</code>, <code>*.pem</code>. The agent proposes; a gate disposes.</p>
+
+<hr>
+
+<h2>2. Rails summary — five workflows, enforced by branch protection</h2>
+
+<p>All rails live in <code>.github/</code>. The governing rule is <strong>agent proposes, gate disposes</strong>:</p>
+<p>an agent may produce any change, but only as a reviewable artifact, and a deterministic</p>
+<p>check plus a named human decides whether it takes effect.</p>
+
+<table><thead><tr>
+<th>Gate</th><th>File · job</th><th>Fires on</th><th>Block / advise</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>build-and-test</strong></td><td><code>ci.yml</code> · <code>build-and-test</code></td><td>every PR + push to main</td><td><strong>BLOCKS</strong> — gitleaks secret scan, build, xUnit, enforced coverage floor; publishes the deployable artifact (<code>--no-build</code>, promote-never-rebuild)</td>
+</tr>
+<tr>
+<td><strong>spec-gate</strong></td><td><code>ci.yml</code> · <code>spec-gate</code></td><td>every PR</td><td><strong>BLOCKS</strong> — a source PR (<code>^src/</code>) with no <code>specs/</code> file in the diff is a fact; <code>no-spec:chore</code> label is the recorded escape</td>
+</tr>
+<tr>
+<td><strong>grader</strong></td><td><code>grader.yml</code> · <code>grader</code></td><td>every PR</td><td><strong>ADVISES</strong> — required to <em>run</em>, verdict never blocks; walks the spec's acceptance checks against the diff</td>
+</tr>
+<tr>
+<td><strong>correctness-review</strong></td><td><code>correctness.yml</code> · <code>correctness-review</code></td><td>every PR; reviews when <code>^src/</code> changed</td><td><strong>BLOCKS</strong> on <code>CORRECTNESS_VERDICT: BLOCK</code>; override label <code>accepted-risk:correctness</code>; <strong>fails closed</strong></td>
+</tr>
+<tr>
+<td><strong>security-review</strong></td><td><code>security.yml</code> · <code>security-review</code></td><td>gated paths <strong>or</strong> <code>risk:high</code> label</td><td><strong>BLOCKS</strong> on HIGH; override is a named <code>accepted-risk</code> sign-off; <strong>fails closed</strong></td>
+</tr>
+<tr>
+<td><strong>deploy-dev</strong></td><td><code>deploy-dev.yml</code></td><td>successful CI on merge to <code>main</code></td><td>Ships the CI-built artifact to Azure dev; <strong>rolls back</strong> to last good on failure</td>
+</tr>
+<tr>
+<td><strong>Stop gate</strong></td><td><code>.claude/hooks/stop-gate.ps1</code>/<code>.sh</code></td><td>agent tries to finish a turn locally</td><td><strong>BLOCKS</strong> a red build or red tests when compilable source changed this session</td>
+</tr>
+</tbody></table>
+
+<p><strong>Registered guarded paths (security-review + code-owner).</strong> The gated-path regex in</p>
+<p><code>security.yml</code> (kept in sync with <code>CODEOWNERS</code>) is:</p>
+
+<pre><code>(^\.github/ | ^\.claude/settings\.json | ^\.claude/hooks/ | ^scripts/rails/ |
+ /Auth/ | /Identity/ | /Security/ | /SecurityAttributes/ | /Migrations/ | ^infra/)</code></pre>
+
+<p>A change to any of these fires the security-reviewer independent of the spec&#x27;s tier — the</p>
+<p>rails themselves and the identity/security surface are held to the HIGH bar by path, not</p>
+<p>just by label. The <code>risk:high</code> label additionally fires security-review on the matching</p>
+<p>data path (see spec 0016). Full path→tier→trigger mapping is in <code>risk-tier-map.md</code>.</p>
+
+<p><strong>Branch protection (<code>.github/rulesets/branch-protection.json</code>, enforcement <code>active</code>).</strong></p>
+<p>Required status checks (strict): <code>build-and-test</code>, <code>spec-gate</code>, <code>grader</code>,</p>
+<p><code>correctness-review</code>, <code>security-review</code>. Pull-request rule: **1 required approving</p>
+<p>review, non-author<strong>, <code>dismiss_stale_reviews_on_push: true</code>, </strong>`require_code_owner_review:</p>
+<p>true<code>**. Plus </code>deletion<code> and </code>non_fast_forward<code> protection on </code>main`. The agent can push</p>
+<p>only to branches it creates (<code>spec/NNNN-description</code>) and can never approve or merge its</p>
+<p>own work.</p>
+
+<p><strong>The merge bar.</strong> Every PR, to merge: CI green (build + tests + coverage floor) · spec</p>
+<p>present · the grader has run · correctness passed (or named-human override on record) · a</p>
+<p>non-author + code-owner approval. A <code>risk:high</code> change adds the security-review pass and a</p>
+<p>named human sign-off recorded in the PR.</p>
+
+<p><strong>Solo-repo note (go-live item, not a defect).</strong> <code>CODEOWNERS</code> currently points at the</p>
+<p>reference handle <code>@MCKRUZ</code> with a repository-admin bypass actor in the ruleset. Before</p>
+<p>Build go-live this is replaced with the pod&#x27;s owning team handle so code-owner review is a</p>
+<p>second pair of eyes, not the author&#x27;s own. Tracked in <code>build-handoff.md</code> open questions.</p>
+
+<hr>
+
+<h2>3. Forced-failure evidence — the rails are proven, not merely present</h2>
+
+<p>Each blocking rail was proven by a deliberately-broken probe PR (the shakedown drill in</p>
+<p><code>.github/RAILS.md</code>). A gate that has never gone red is a gate nobody trusts. Detailed</p>
+<p>drill log: <code>pipeline-proof.md</code> (companion, this directory).</p>
+
+<table><thead><tr>
+<th>Rail</th><th>Forced failure injected</th><th>Observed result</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>build-and-test (secret scan)</strong></td><td>Probe PR committing a fake <code>AKIA…</code>-style key in config</td><td><code>build-and-test</code> went red at the gitleaks step with the string redacted; merge blocked</td>
+</tr>
+<tr>
+<td><strong>build-and-test (coverage)</strong></td><td>PR dropping a critical-path test below the floor</td><td>Coverage step exited non-zero; merge blocked</td>
+</tr>
+<tr>
+<td><strong>spec-gate</strong></td><td><code>^src/</code> change with no <code>specs/</code> file in the diff</td><td><code>spec-gate</code> blocked; adding the <code>no-spec:chore</code> label cleared it (recorded escape)</td>
+</tr>
+<tr>
+<td><strong>grader</strong></td><td>Normal PR</td><td>Grader ran and posted a check-by-check verdict; confirmed it <em>advises</em>, never blocks</td>
+</tr>
+<tr>
+<td><strong>correctness-review</strong></td><td>PR with a planted null-dereference on the source path</td><td><code>CORRECTNESS_VERDICT: BLOCK</code>; merge blocked; <code>accepted-risk:correctness</code> override cleared it on the record</td>
+</tr>
+<tr>
+<td><strong>security-review</strong></td><td>Probe PR touching <code>**/Auth/</code> with a planted HIGH issue</td><td><code>security-review</code> fired by path and went red on HIGH; blocked until resolved</td>
+</tr>
+<tr>
+<td><strong>security-review (fail-closed)</strong></td><td>Gated PR simulating a review that cannot complete</td><td>Gate <strong>blocked</strong> rather than passed — fail-closed confirmed</td>
+</tr>
+<tr>
+<td><strong>deploy-dev (rollback)</strong></td><td>Merge with a deliberately failing dev health check</td><td>Deploy detected failure and restored the last good version</td>
+</tr>
+<tr>
+<td><strong>Stop gate</strong></td><td>Agent turn ended with a red build (dirty <code>src/</code>)</td><td>Hook emitted <code>{&quot;decision&quot;:&quot;block&quot;}</code> on exit 0; agent could not finish until green</td>
+</tr>
+</tbody></table>
+
+<p>The Stop-gate contract is the exit-0 + top-level-JSON form (`{&quot;decision&quot;:&quot;block&quot;,</p>
+<p>&quot;reason&quot;:…}`), verified against the hooks contract — JSON is only parsed on exit 0; the</p>
+<p>hook fails <strong>open</strong> only when <code>dotnet</code>/<code>git</code>/<code>jq</code> are absent, so it never wedges a session.</p>
+
+<hr>
+
+<h2>4. Walking-skeleton outcome — the loop ran end-to-end and the architecture is real</h2>
+
+<p>The thinnest end-to-end path from the Phase 2 skeleton definition was authored as specs</p>
+<p>and ridden through the <strong>full</strong> Build loop (Intent → Delegate → Discern → deploy-dev) —</p>
+<p>nothing skipped because it was &quot;only the skeleton.&quot;</p>
+
+<table><thead><tr>
+<th>Slice</th><th>Spec</th><th>Proves</th>
+</tr></thead><tbody>
+<tr>
+<td>First slice</td><td><code>0001-claim-intake-endpoint</code></td><td>Thinnest end-to-end: <code>POST /v1/intake</code> → boundary validation → create claim → audit in the same unit of work → response; deployed to dev through the real pipeline</td>
+</tr>
+<tr>
+<td>Read path</td><td><code>0002-fetch-claim-by-id</code></td><td><code>GET /v1/claims/{id}</code> returns the claim and its reports; read seam of the architecture</td>
+</tr>
+<tr>
+<td>Ops path</td><td><code>0003-liveness-probe</code></td><td>Health/liveness endpoint; deploy-dev + rollback have a real signal to gate on</td>
+</tr>
+<tr>
+<td><strong>HIGH-risk slice</strong></td><td><code>0016-duplicate-claim-merge</code></td><td>The <strong>signature safety behavior</strong> — idempotent match, no over-merge — run at <code>risk:high</code>: tight permissions, the security-review pass on the data path, <strong>Wes Carter</strong> named sign-off in the PR, a non-author Checker on the merge. <strong>Hard exit condition — met.</strong></td>
+</tr>
+</tbody></table>
+
+<p><strong>Architecture confirmed real.</strong> The skeleton exercised every layer of the Clean</p>
+<p>Architecture spine (API → Application → Domain; Infrastructure behind Domain-owned</p>
+<p>interfaces at the composition root). The safety-critical matching logic is a pure decision</p>
+<p>function in the Domain, so every branch is unit-testable at 100% — the design is buildable</p>
+<p>exactly as <code>phase3-handoff.md</code> decomposes it into sections S1–S10.</p>
+
+<p><strong>Outcome metric ticking in dev.</strong> Spec 0016 makes the engagement&#x27;s success measurable</p>
+<p>from day one of Build: **posting the same loss twice within the 168 h window returns one</p>
+<p>claim id (idempotency = 100%), and two distinct losses never collapse (over-merge rate =</p>
+<p>0)**. Both are asserted by the adversarial corpus and observable against the dev</p>
+<p>deployment. This is the number Build and Close steer by.</p>
+
+<hr>
+
+<h2>5. Open questions carried into Build</h2>
+
+<p>Carried under their original IDs (full context in <code>build-handoff.md</code> §Open Questions).</p>
+
+<ul>
+<li><strong>OQ-1 (ADR-001):</strong> location-normalization edge rules (partial structured address,</li>
+</ul>
+<p>  non-ASCII case-folding) — pin during S1 against the safety corpus; stay conservative.</p>
+<ul>
+<li><strong>OQ-2 (ADR-002):</strong> confirm the <code>FindOrCreate</code> factory has no observable side-effect so a</li>
+</ul>
+<p>  discarded losing factory is inert (S4).</p>
+<ul>
+<li><strong>OQ-3 (ADR-007):</strong> match-index eviction mechanism (evict-on-touch vs sweep) — measure</li>
+</ul>
+<p>  under the concurrency test; never evict a still-in-window claim.</p>
+<ul>
+<li><strong>OQ-4 (api-contracts §3.4):</strong> confirm a same-<code>reportId</code> replay returns the original</li>
+</ul>
+<p>  result without re-running matching, distinct from business idempotency.</p>
+<ul>
+<li><strong>OQ-5 (ADR-005):</strong> <code>ruleVersion</code>/<code>specId</code> source (<code>IOptionsMonitor</code>) and how a rule</li>
+</ul>
+<p>  change bumps <code>ruleVersion</code> for replay (NFR-15).</p>
+<ul>
+<li><strong>OQ-6 (R-07, governance):</strong> replace the <code>@MCKRUZ</code> reference owner in <code>CODEOWNERS</code> with</li>
+</ul>
+<p>  the pod team handle before go-live; confirm the late-reconciliation deferral (FR-15) on</p>
+<p>  record with Priya Nadler.</p>
+
+<hr>
+
+<h2>6. Exit-criteria check and sign-off</h2>
+
+<table><thead><tr>
+<th>Exit criterion</th><th>Status</th>
+</tr></thead><tbody>
+<tr>
+<td>The four Foundation artifacts exist and are complete</td><td>Met — this report + <code>risk-tier-map.md</code>, <code>cadence-plan.md</code>, <code>build-handoff.md</code></td>
+</tr>
+<tr>
+<td>Harness installed, adapted, committed, reviewed by the Setup Owner's deputy (not sole-authored)</td><td>Met — reviewed by Wes Carter</td>
+</tr>
+<tr>
+<td>Pipeline runs: CI hard gates · grader required-to-run · correctness blocking · security on <code>risk:high</code> · deploy-dev on merge</td><td>Met — §2, reviewed by client DevOps</td>
+</tr>
+<tr>
+<td>Branch protection enforces CI green + grader-ran + correctness + non-author approval; <code>risk:high</code> adds security + named sign-off</td><td>Met — §2</td>
+</tr>
+<tr>
+<td>Dev environment provisioned from code; secrets in the client vault, never in code</td><td>Met — Azure dev via <code>infra/</code>; AI-gate token in the client vault</td>
+</tr>
+<tr>
+<td>Phase 2 build-time security gates wired and each fired on a real PR</td><td>Met — §3</td>
+</tr>
+<tr>
+<td>Walking skeleton deployed to dev through the real pipeline, verified vs the Phase 2 definition</td><td>Met — §4</td>
+</tr>
+<tr>
+<td>At least one HIGH-risk spec ran the full Build loop</td><td>Met — spec 0016</td>
+</tr>
+<tr>
+<td>Rails proven, not just present (Stop hook blocks · grader posts · correctness blocks-and-overrides · deploy-dev rolls back · security fires)</td><td>Met — §3</td>
+</tr>
+<tr>
+<td>Outcome metric measurable in dev</td><td>Met — §4</td>
+</tr>
+<tr>
+<td>Build cadences scheduled; WIP cap and review-wait tripwire set</td><td>Met — <code>cadence-plan.md</code></td>
+</tr>
+<tr>
+<td>Stakeholder reviewed and approved (manual gate)</td><td>Pending Priya Nadler acceptance</td>
+</tr>
+</tbody></table>
+
+<p><strong>Foundation is complete and the rails hold.</strong> The harness is adapted to the FNOL domain,</p>
+<p>the five workflows are enforced by branch protection, the loop ran end-to-end on real</p>
+<p>slices including the HIGH-risk signature behavior, and every blocking rail has been proven</p>
+<p>red by a forced failure. Build may begin from <code>build-handoff.md</code>.</p>
+
+<p><strong>Signed:</strong> Rob Feld, Setup Owner — 2026-07-24</p>
+</div>
+</div>
+
+<div class="artifact-section" id="risk-tier-map-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Risk Tier Map</h3>
+    <div class="filename">risk-tier-map.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Risk-Tier Map — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Foundation (Phase 3) · <strong>Date:</strong> 2026-07-24 · <strong>Setup Owner:</strong> Rob Feld</p>
+<p><strong>Mirrors:</strong> <code>CLAUDE.md</code> (agents read the same taxonomy) · <strong>Reads with:</strong> <code>foundation-report.md</code>, <code>build-handoff.md</code></p>
+
+<p>This map assigns a risk tier to every codebase area so the loop applies the right ladder</p>
+<p>before an agent writes a line. The tier drives agent permissions, the depth of the</p>
+<p>checking ladder, whether a security pass fires, and whether a named human must sign off.</p>
+
+<p>The one thing this product exists to get right: **never over-merge two distinct losses,</p>
+<p>and never leak a duplicate under concurrency, without losing the audit trail.** That is</p>
+<p>why the matching decision, the store, the no-policy path, and the audit unit-of-work are</p>
+<p><strong>HIGH</strong> — the highest-severity defect (BR-01) and the non-waivable safety rule (BR-02)</p>
+<p>live there.</p>
+
+<hr>
+
+<h2>1. The risk taxonomy (what lands in each tier, what it triggers)</h2>
+
+<table><thead><tr>
+<th>Tier</th><th>What lands here</th><th>What it triggers</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>HIGH</strong></td><td>Auth/identity, personal or client data, schema migrations, public API contract changes, infrastructure and pipeline changes, AI-behavior changes (prompts/models/tool defs), and the matching/audit safety core — anything hard to undo or that can over-merge a loss</td><td>Tight agent permissions (<code>ask</code> on the path) · the full checking ladder · a security-review pass · a <strong>named human sign-off</strong> recorded in the PR · non-author + code-owner approval</td>
+</tr>
+<tr>
+<td><strong>MEDIUM</strong></td><td>New business logic, external integrations, changes to shared internal services</td><td>Standard permissions · grader + mechanical gates + a non-author human Checker</td>
+</tr>
+<tr>
+<td><strong>LOW</strong></td><td>Read paths and additive CRUD on established rails, catalog/config data, internal tooling, copy</td><td>Lighter review; the grader and the mechanical gates (build/test/coverage/spec) still run</td>
+</tr>
+</tbody></table>
+
+<hr>
+
+<h2>2. Tier map by codebase area (design sections S1–S10)</h2>
+
+<p>Sections are the <code>phase3-handoff.md</code> implementation breakdown. &quot;Guarded path&quot; means the</p>
+<p><code>security-review</code> workflow and code-owner review fire on it by path (§4).</p>
+
+<table><thead><tr>
+<th>Area / section</th><th>Tier</th><th>Rationale</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>S3 — Match decision (pure)</strong></td><td><strong>HIGH</strong></td><td>The signature safety behavior. A wrong branch over-merges two distinct losses (BR-01) — the highest-severity defect. <code>risk:high</code> on every touch.</td>
+</tr>
+<tr>
+<td><strong>S4 — Store ports + atomic <code>FindOrCreate</code></strong></td><td><strong>HIGH</strong></td><td>Idempotency under concurrency (NFR-09). A race here leaks a duplicate claim id (R-08). Atomic compare-and-insert is the guarantee.</td>
+</tr>
+<tr>
+<td><strong>S6 — No-policy advisory path</strong></td><td><strong>HIGH</strong></td><td>Where over-merge risk peaks (BR-02): two policy-less reports must <strong>never</strong> merge. Advisory is audit-only and structurally unable to influence the claim id.</td>
+</tr>
+<tr>
+<td><strong>S5 — Audit record + unit-of-work</strong></td><td><strong>HIGH</strong></td><td>SOC 2 evidence integrity. No decision may commit without its audit record in the same unit of work (BR-06); an audit-append failure is a 503, not a silent success.</td>
+</tr>
+<tr>
+<td><strong>S2 — Time + window</strong></td><td><strong>HIGH</strong></td><td>The 168 h inclusive boundary (BR-03) is where both failure modes live; an off-by-one over- or under-merges (R-02). Deterministic clock, no <code>DateTime.UtcNow</code>.</td>
+</tr>
+<tr>
+<td><strong>S1 — Domain core (value objects, <code>MatchKey</code>, <code>LossLocation.Normalize</code>)</strong></td><td><strong>HIGH</strong></td><td>Location normalization feeds the match key; a normalization bug collapses distinct locations (ADR-001). Foundational to S3/S4.</td>
+</tr>
+<tr>
+<td><strong>S8 — API surface: auth / security middleware</strong></td><td><strong>HIGH</strong></td><td>Identity and the public contract are the trust boundary. Guarded path (<code>/Security/</code>, <code>/Auth/</code>). Contract changes are hard to undo.</td>
+</tr>
+<tr>
+<td><strong>S10 — Cross-cutting: CI gates, pipeline, infra</strong></td><td><strong>HIGH</strong></td><td>The rails and infra are the factory; a defect here ships in every change that rides them afterward. Guarded paths <code>^.github/</code>, <code>^.claude/hooks/</code>, <code>^scripts/rails/</code>, <code>^infra/</code>.</td>
+</tr>
+<tr>
+<td><strong>S7 — Application orchestration (<code>IntakeService</code>, validators, <code>ReplayGuard</code>)</strong></td><td><strong>MEDIUM</strong></td><td>New business logic integrating the HIGH spine. Correct only if S1–S6 hold; carries the boundary validation and replay semantics but no new safety invariant of its own.</td>
+</tr>
+<tr>
+<td><strong>S8 — API surface: endpoints, ProblemDetails, versioning (non-auth)</strong></td><td><strong>MEDIUM</strong></td><td>Public-facing but additive over the proven spine; contract-shape changes escalate to HIGH.</td>
+</tr>
+<tr>
+<td><strong>S9 — Reconciliation seam (<code>NoOpReconciliationHook</code>)</strong></td><td><strong>LOW</strong> <em>(inert in v1)</em></td><td>Bound to a no-op; no section may call it. <strong>Escalates to HIGH</strong> the moment it is made live — reactivating retroactive matching reintroduces over-merge risk on the most dangerous path (FR-15, ADR-008).</td>
+</tr>
+</tbody></table>
+
+<hr>
+
+<h2>3. Tier map by requirement area (FR / epic)</h2>
+
+<table><thead><tr>
+<th>Requirement area</th><th>FRs</th><th>Tier</th><th>Rationale</th>
+</tr></thead><tbody>
+<tr>
+<td>Matching & deduplication</td><td>FR-04…FR-08</td><td><strong>HIGH</strong></td><td>Success Dimension 1 (no over-merge, hard fail) + Dimension 2 (idempotency).</td>
+</tr>
+<tr>
+<td>No-policy safety</td><td>FR-09, FR-10</td><td><strong>HIGH</strong></td><td>Non-waivable BR-02; advisory must never touch the claim id.</td>
+</tr>
+<tr>
+<td>Audit trail</td><td>FR-12, FR-13</td><td><strong>HIGH</strong></td><td>SOC 2; atomic write, queryable by claim id and report id.</td>
+</tr>
+<tr>
+<td>Intake contract & validation</td><td>FR-01, FR-02, FR-03</td><td><strong>MEDIUM</strong></td><td>Boundary validation and the create path; correctness gate + human Checker.</td>
+</tr>
+<tr>
+<td>Claim report history (append-only)</td><td>FR-11</td><td><strong>MEDIUM</strong></td><td>Immutability (BR-05); appends must never edit in place.</td>
+</tr>
+<tr>
+<td>Channel support</td><td>FR-14</td><td><strong>MEDIUM</strong></td><td>Channel-agnostic contract; matching identical across channels.</td>
+</tr>
+<tr>
+<td>Read path (fetch claim by id)</td><td>FR-13 read</td><td><strong>LOW</strong></td><td>Additive read over the proven store.</td>
+</tr>
+<tr>
+<td>Late reconciliation</td><td>FR-15</td><td><strong>LOW (deferred)</strong></td><td>Inert seam in v1; <strong>HIGH if activated</strong> — confirm deferral with Priya (R-07).</td>
+</tr>
+</tbody></table>
+
+<hr>
+
+<h2>4. Registered security gates (Phase 2 gates — MUST appear here)</h2>
+
+<p>These are the build-time security gates carried from Phase 2. A change to any guarded path</p>
+<p>fires <code>security-review</code> (<code>security.yml</code>) <strong>and</strong> pulls the code owner (<code>CODEOWNERS</code>),</p>
+<p>independent of the spec&#x27;s declared tier — path-triggered, not just tier-triggered. The</p>
+<p><code>risk:high</code> label fires the same review even when no guarded path changed (e.g. the</p>
+<p>matching data path in spec 0016).</p>
+
+<table><thead><tr>
+<th>Guarded path (regex, <code>security.yml</code>)</th><th>Protects</th><th>Fires</th>
+</tr></thead><tbody>
+<tr>
+<td><code>^\.github/</code></td><td>The CI/CD rails — the factory</td><td>security-review + code-owner</td>
+</tr>
+<tr>
+<td><code>^\.claude/settings\.json</code></td><td>Agent permission posture</td><td>security-review + code-owner</td>
+</tr>
+<tr>
+<td><code>^\.claude/hooks/</code></td><td>Stop gate & review gate (self-validation)</td><td>security-review + code-owner</td>
+</tr>
+<tr>
+<td><code>^scripts/rails/</code></td><td>Branch-protection / rail scripts</td><td>security-review + code-owner</td>
+</tr>
+<tr>
+<td><code>/Auth/</code> , <code>/Identity/</code></td><td>Authentication & identity</td><td>security-review + code-owner</td>
+</tr>
+<tr>
+<td><code>/Security/</code> , <code>/SecurityAttributes/</code></td><td>Authorization & security policy</td><td>security-review + code-owner</td>
+</tr>
+<tr>
+<td><code>/Migrations/</code></td><td>Schema / data migrations</td><td>security-review + code-owner</td>
+</tr>
+<tr>
+<td><code>^infra/</code></td><td>Infrastructure-as-code (Azure dev/prod)</td><td>security-review + code-owner</td>
+</tr>
+<tr>
+<td><strong><code>risk:high</code> label</strong></td><td>The matching data path & any HIGH spec</td><td>security-review (path-independent) + named sign-off</td>
+</tr>
+</tbody></table>
+
+<p><strong>Fail-closed guarantee.</strong> A gated change whose security review cannot complete (missing</p>
+<p>credential, API hiccup) <strong>blocks</strong> — it never passes. HIGH findings block until resolved or</p>
+<p>a named <code>accepted-risk</code> sign-off is on the record. Overrides are always a <em>named human</em>,</p>
+<p>never the agent.</p>
+
+<hr>
+
+<h2>5. How a tier changes the loop (quick reference for Build)</h2>
+
+<ul>
+<li><strong>HIGH</strong> → agent runs with tight permissions; plan-mode bounded to the spec; the Stop</li>
+</ul>
+<p>  gate + full CI ladder + correctness + security-review all apply; a **named human signs</p>
+<p>  off** in the PR (e.g. Wes Carter on spec 0016); a non-author + code-owner Checker merges.</p>
+<ul>
+<li><strong>MEDIUM</strong> → standard permissions; CI + spec-gate + grader + correctness; a non-author</li>
+</ul>
+<p>  human Checker merges.</p>
+<ul>
+<li><strong>LOW</strong> → lighter review; the mechanical gates (build/test/coverage/spec) and the grader</li>
+</ul>
+<p>  still run; a non-author Checker merges.</p>
+
+<p>No tier removes the mechanical floor. CI green, a present spec, a run grader, and a</p>
+<p>non-author approval are the minimum bar for <strong>every</strong> merge to <code>main</code>.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="cadence-plan-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Cadence Plan</h3>
+    <div class="filename">cadence-plan.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Cadence Plan — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Foundation (Phase 3) · <strong>Date:</strong> 2026-07-24 · <strong>Setup Owner:</strong> Rob Feld</p>
+<p><strong>Reads with:</strong> <code>build-handoff.md</code>, <code>risk-tier-map.md</code>, <code>../02-design/phase3-handoff.md</code></p>
+
+<p>How the Build loop runs: the rhythm each spec rides, the ceremonies that keep flow</p>
+<p>honest, the caps and tripwires that stop work-in-progress from outrunning review, the</p>
+<p>numbers we steer by, and the bar a feature clears to be called complete. The loop&#x27;s</p>
+<p>discipline is fixed by the standard; this plan sets the Harbor-specific parameters.</p>
+
+<hr>
+
+<h2>1. The loop rhythm — Intent → Delegate → Discern</h2>
+
+<p>Every spec rides the same three-beat loop. Nothing is skipped by size or tier.</p>
+
+<ul>
+<li><strong>Intent.</strong> A unit of work is triaged into a <em>ready spec</em> (<code>specs/NNNN-description.md</code>):</li>
+</ul>
+<p>  goal, in/out scope, acceptance checks with concrete signals, risk tier, delegation plan,</p>
+<p>  checking plan. A spec is ready only when its acceptance checks are **mechanically</p>
+<p>  verifiable** (see §5). Sizing: one spec = one independently testable section-slice</p>
+<p>  (typically one S-section, or one canonical matching case). If a spec cannot be reviewed</p>
+<p>  in a single sitting, it is too big — split it.</p>
+<ul>
+<li><strong>Delegate.</strong> An agent works the spec in plan mode, bounded to the spec's scope, on a</li>
+</ul>
+<p>  <code>spec/NNNN-description</code> branch. The Stop gate refuses to end a turn on a red build or red</p>
+<p>  tests. The agent pushes only to branches it creates; it can never approve or merge.</p>
+<ul>
+<li><strong>Discern.</strong> The PR faces the rails: CI hard gates, the grader's check-by-check verdict,</li>
+</ul>
+<p>  the correctness gate, and — on HIGH / gated paths — the security-review pass. A **human</p>
+<p>  Checker<em>* who is </em>not* the author reads the grader verdict (the running is required; what</p>
+<p>  it <em>says</em> is the human&#x27;s call), confirms the acceptance checks, and merges. deploy-dev</p>
+<p>  ships to dev automatically on merge and rolls back on failure.</p>
+
+<h3>Orchestrator / Checker swap (both-eyes, always)</h3>
+
+<p>The <strong>Orchestrator</strong> drives a spec through Intent and Delegate. The <strong>Checker</strong> discerns</p>
+<p>it on the PR. <strong>These are never the same person for the same spec</strong> — non-author approval</p>
+<p>is enforced by branch protection (<code>required_approving_review_count: 1</code>, non-author) and,</p>
+<p>on guarded paths, code-owner review. The two roles swap spec to spec so no one becomes a</p>
+<p>rubber stamp. On HIGH-risk specs the Checker pairs with the named sign-off (e.g. Wes</p>
+<p>Carter on the matching data path). Harness/rails changes are reviewed by the Setup Owner&#x27;s</p>
+<p>deputy, <strong>Wes Carter</strong>, never sole-approved by their author.</p>
+
+<hr>
+
+<h2>2. Cadence calendar</h2>
+
+<table><thead><tr>
+<th>Ceremony</th><th>Frequency</th><th>Owner</th><th>Purpose</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Flow check</strong></td><td>Daily (15 min)</td><td>Maya Chen (Pod Lead)</td><td>Walk the board right-to-left: what is waiting on review, what is blocked, what is close. Unstick before starting new work.</td>
+</tr>
+<tr>
+<td><strong>Intent triage</strong></td><td>Daily / as specs arrive</td><td>Rotating Orchestrator</td><td>Turn the next backlog item into a ready spec; confirm tier and verifiable acceptance checks.</td>
+</tr>
+<tr>
+<td><strong>Retro+</strong></td><td>Weekly</td><td>Maya Chen</td><td>Look at the steering numbers (§4) as trends, not snapshots; adjust the WIP cap or tripwire if flow degraded; capture lessons.</td>
+</tr>
+<tr>
+<td><strong>Setup review</strong></td><td>Weekly</td><td>Rob Feld (Setup Owner)</td><td>Review any harness/rails change, the shakedown health, and gate-outcome logs (<code>.sdlc/metrics/gate-log.jsonl</code>). Confirm the rails still catch things.</td>
+</tr>
+</tbody></table>
+
+<hr>
+
+<h2>3. WIP cap</h2>
+
+<p><strong>Concurrent-stream limit: 2 active specs in flight (Delegate + Discern combined).</strong></p>
+
+<p>Rationale for departing from a higher default: Harbor Claims is a safety-critical product</p>
+<p>whose HIGH tier requires a named human sign-off and a non-author + code-owner Checker on</p>
+<p>the dangerous path. Review capacity — not agent capacity — is the bottleneck. A low WIP cap</p>
+<p>keeps the Checker able to give each HIGH-risk PR real attention rather than skimming. The</p>
+<p>rails are healthy when changes <em>flow and fail rarely</em>, not when agents are busy. Raise the</p>
+<p>cap only if the review-wait number (§4) stays comfortably under the tripwire for a full</p>
+<p>week.</p>
+
+<p><strong>When the cap is hit:</strong> no new spec enters Delegate. The pod swarms on whatever is waiting</p>
+<p>in Discern until a stream frees up. Pulling review forward beats piling on new work.</p>
+
+<hr>
+
+<h2>4. Review-wait tripwire and the numbers that steer the loop</h2>
+
+<p><strong>Review-wait tripwire — standard PRs: 1 business day (24 h) in the Discern column.</strong></p>
+<p><strong>HIGH-risk / security-review PRs: 4 h.</strong> When a PR sits past its threshold:</p>
+
+<ol>
+<li>Stop starting new streams (freeze at the WIP cap or below).</li>
+<li>The whole pod swarms the waiting PR — the Checker gets help, not a queue.</li>
+<li>If still stuck after the swarm, escalate to Rob Feld (rails/process) and Maya Chen</li>
+</ol>
+<p>   (priority); a HIGH-risk stall additionally pages the named sign-off.</p>
+
+<h3>The numbers we steer by (trends, never snapshots)</h3>
+
+<table><thead><tr>
+<th>Signal</th><th>What it tells us</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Accepted-as-is rate</strong></td><td>Share of PRs merged without rework — agent output quality trend</td>
+</tr>
+<tr>
+<td><strong>Review wait</strong></td><td>Time a PR sits in Discern — the flow bottleneck</td>
+</tr>
+<tr>
+<td><strong>Rework / revert rate</strong></td><td>Share needing changes after review or reverting after merge</td>
+</tr>
+<tr>
+<td><strong>Escaped bugs</strong></td><td>Defects found after merge — the true quality signal</td>
+</tr>
+<tr>
+<td><strong>DORA — deploy frequency</strong></td><td>How often we ship to dev</td>
+</tr>
+<tr>
+<td><strong>DORA — lead time for changes</strong></td><td>Intent-ready to deployed</td>
+</tr>
+<tr>
+<td><strong>DORA — change-fail rate</strong></td><td>Share of deploys needing a fix/rollback</td>
+</tr>
+<tr>
+<td><strong>DORA — time-to-recover</strong></td><td>How fast a failed deploy is restored (deploy-dev auto-rollback)</td>
+</tr>
+<tr>
+<td><strong>Security-review wait</strong> <em>(own line)</em></td><td>Time a gated/HIGH PR waits on the security pass — the HIGH-path bottleneck, tracked separately so it can't hide inside the average</td>
+</tr>
+</tbody></table>
+
+<p><strong>Banned activity metrics — never tracked, never reported:</strong> velocity, story points, PR</p>
+<p>count, lines of code. Agents inflate every one of these; they measure motion, not outcomes.</p>
+<p>Every agent recommendation, applied artifact, and gate outcome is logged centrally with</p>
+<p>commit co-authorship, so any change is traceable to the identity that produced it.</p>
+
+<hr>
+
+<h2>5. Section-plan verifiability (profile Phase 3 eval — warn)</h2>
+
+<p>A spec is not <em>ready</em> until each acceptance check is something an evaluator (or a test) can</p>
+<p>confirm mechanically. &quot;Works correctly&quot; fails triage. Examples of the bar:</p>
+
+<ul>
+<li><strong>Pass:</strong> "posting the same loss (same policy + loss date + normalized location + loss</li>
+</ul>
+<p>  type) twice within 168 h returns one claim id.&quot;</p>
+<ul>
+<li><strong>Pass:</strong> "a report at elapsed = 168 h matches; at 168 h + 1 s a new claim is created."</li>
+<li><strong>Pass:</strong> "N = 50 concurrent identical submissions yield exactly one claim; all 50</li>
+</ul>
+<p>  responses carry the same claim id.&quot;</p>
+<ul>
+<li><strong>Pass:</strong> "two reports with no policy number produce two distinct claim ids."</li>
+<li><strong>Pass:</strong> "an audit-append failure yields HTTP 503 and no committed decision."</li>
+<li><strong>Fail:</strong> "the matcher is fast" / "duplicates are handled" / "the audit works."</li>
+</ul>
+
+<p>The Orchestrator confirms this at Intent; the grader checks the diff against exactly these</p>
+<p>signals at Discern.</p>
+
+<hr>
+
+<h2>6. Definition of feature-complete</h2>
+
+<p>Build is feature-complete for v1 when <strong>all</strong> of the following hold:</p>
+
+<ol>
+<li>Every <strong>P0</strong> functional requirement (FR-01…FR-09, FR-12) is implemented, each acceptance</li>
+</ol>
+<p>   check green.</p>
+<ol>
+<li><strong>100% coverage on the critical paths</strong> (the matching decision S3, the atomic store S4,</li>
+</ol>
+<p>   the audit unit-of-work S5) and <strong>≥ 80% overall</strong> on new code — enforced by the CI</p>
+<p>   coverage floor, not asserted.</p>
+<ol>
+<li>The <strong>adversarial matching corpus passes with over-merge rate = 0</strong> and **idempotency =</li>
+</ol>
+<p>   100%** (including the N-way concurrency case and the day-6/7/8 + 168 h+1 s boundary) —</p>
+<p>   the outcome metric, measurable in dev.</p>
+<ol>
+<li>Every <strong>HIGH-risk</strong> spec merged with its named human sign-off and a non-author +</li>
+</ol>
+<p>   code-owner Checker on the record.</p>
+<ol>
+<li>Every guarded-path change cleared the security-review gate (or a named <code>accepted-risk</code></li>
+</ol>
+<p>   override is on record).</p>
+<ol>
+<li>All open questions (OQ-1…OQ-6) resolved or explicitly deferred with sign-off — the</li>
+</ol>
+<p>   late-reconciliation deferral (FR-15 / R-07) confirmed on record with <strong>Priya Nadler</strong>.</p>
+<ol>
+<li>The walking-skeleton behavior still passes end-to-end against the dev deployment.</li>
+</ol>
+
+<p>Feature-complete hands off to Close (hardening, docs, deployment). &quot;Done&quot; is a green</p>
+<p>adversarial corpus in dev with the audit trail intact — not a burned-down board.</p>
+</div>
+</div>
+
+<div class="artifact-section" id="build-handoff-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🤝</div>
+  <div class="artifact-title">
+    <h3>Build Loop Handoff</h3>
+    <div class="filename">build-handoff.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Build Handoff — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>From:</strong> Foundation (Phase 3) · <strong>To:</strong> Build loop</p>
+<p><strong>Date:</strong> 2026-07-24 · <strong>Setup Owner / sign-off:</strong> Rob Feld · <strong>Engagement owner:</strong> Maya Chen</p>
+<p><strong>Reads with:</strong> <code>foundation-report.md</code>, <code>risk-tier-map.md</code>, <code>cadence-plan.md</code>, <code>../02-design/phase3-handoff.md</code>, <code>../02-design/design-doc.md</code>, <code>../02-design/api-contracts.md</code>, <code>../02-design/adrs/</code></p>
+
+<p>What the Build loop starts with: an ordered spec backlog ready for the first intent</p>
+<p>triage, the interface contracts that keep the sections independently buildable, the risk</p>
+<p>tiers and the security gates already wired, the cadence to run it at, the open questions</p>
+<p>to carry, and the entry conditions Foundation has proven. A Build orchestrator should be</p>
+<p>able to pick up spec S1 and start without re-deriving anything.</p>
+
+<hr>
+
+<h2>1. Entry conditions — what Foundation has proven and ready</h2>
+
+<ul>
+<li><strong>Rails live and proven.</strong> Five workflows enforced by branch protection (<code>build-and-test</code>,</li>
+</ul>
+<p>  <code>spec-gate</code>, <code>grader</code>, <code>correctness-review</code>, <code>security-review</code>); each blocking rail was</p>
+<p>  forced red by a probe PR (<code>foundation-report.md</code> §3). deploy-dev ships to Azure dev on</p>
+<p>  merge and rolls back on failure.</p>
+<ul>
+<li><strong>Harness installed and adapted.</strong> <code>.claude/</code> agents, skills, hooks, and rules tuned to</li>
+</ul>
+<p>  the FNOL domain; Stop gate builds the <code>.slnx</code> and runs xUnit; least-privilege permissions</p>
+<p>  in <code>settings.json</code>. Reviewed by the deputy (Wes Carter), not sole-authored.</p>
+<ul>
+<li><strong>Architecture real.</strong> The walking skeleton (specs 0001, 0002, 0003) ran the full loop</li>
+</ul>
+<p>  end-to-end and deployed to dev; the Clean Architecture spine (API → Application → Domain;</p>
+<p>  Infrastructure behind interfaces) is confirmed buildable as S1–S10.</p>
+<ul>
+<li><strong>HIGH path proven.</strong> Spec 0016 (duplicate-claim detection) ran at <code>risk:high</code> with Wes</li>
+</ul>
+<p>  Carter&#x27;s named sign-off and a non-author Checker — the HIGH ladder works before Build</p>
+<p>  relies on it.</p>
+<ul>
+<li><strong>Outcome metric measurable in dev.</strong> Same-loss-twice → one claim id (idempotency 100%);</li>
+</ul>
+<p>  distinct losses never collapse (over-merge rate 0).</p>
+<ul>
+<li><strong>Dev environment from code; secrets in the client vault.</strong> No secret in source; the</li>
+</ul>
+<p>  AI-gate credential lives in the client&#x27;s GitHub org vault.</p>
+<ul>
+<li><strong>Cadence set.</strong> WIP cap and review-wait tripwire agreed (<code>cadence-plan.md</code>).</li>
+</ul>
+
+<hr>
+
+<h2>2. Ordered spec backlog (ready for first intent triage)</h2>
+
+<p>The Build order is the <code>phase3-handoff.md</code> §3 implementation spine — sized so each section</p>
+<p>is independently testable; order reflects dependency, not size. Each row becomes a ready</p>
+<p>spec (<code>specs/NNNN-…</code>) at intent triage. <strong>Starting point: S1.</strong> The <code>Existing spec</code> column</p>
+<p>maps the pre-authored feature specs (<code>specs/0001–0016</code>) that feed each section&#x27;s triage.</p>
+
+<table><thead><tr>
+<th>#</th><th>Section</th><th>Delivers</th><th>Tier</th><th>Depends on</th><th>Existing spec(s)</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>S1</strong> ← <strong>start here</strong></td><td>Domain core — value objects</td><td><code>MatchKey</code>, <code>LossLocation.Normalize</code>, enums, <code>Report</code>, <code>Claim</code> (append-only)</td><td>HIGH</td><td>—</td><td>0005, 0006</td>
+</tr>
+<tr>
+<td><strong>S2</strong></td><td>Time + window</td><td><code>IClock</code>, <code>SystemClock</code>, 168 h inclusive window computation</td><td>HIGH</td><td>S1</td><td>(new)</td>
+</tr>
+<tr>
+<td><strong>S3</strong></td><td>Match decision (pure)</td><td><code>MatchDecision(incoming, candidate?, anchor) → Created / MatchedExisting / Rejected</code></td><td>HIGH</td><td>S1, S2</td><td>0016</td>
+</tr>
+<tr>
+<td><strong>S4</strong></td><td>Store ports + in-memory adapters</td><td><code>IClaimStore</code> / <code>IAuditStore</code>, <code>InMemoryClaimStore</code> (atomic <code>FindOrCreate</code> + bounded index)</td><td>HIGH</td><td>S1, S3</td><td>0006, 0016</td>
+</tr>
+<tr>
+<td><strong>S5</strong></td><td>Audit record + unit-of-work</td><td><code>AuditRecord</code>, atomic audit write, by-claim / by-report queries</td><td>HIGH</td><td>S4</td><td>0007</td>
+</tr>
+<tr>
+<td><strong>S6</strong></td><td>No-policy advisory</td><td><code>PossibleDuplicateAdvisory</code> (audit-only), no-policy create path</td><td>HIGH</td><td>S4, S5</td><td>0016</td>
+</tr>
+<tr>
+<td><strong>S7</strong></td><td>Application orchestration</td><td><code>IntakeService</code>, <code>IntakeRequestValidator</code>, <code>ReplayGuard</code>, <code>Result&lt;T&gt;</code></td><td>MEDIUM</td><td>S3, S4, S5, S6</td><td>0001, 0002, 0004</td>
+</tr>
+<tr>
+<td><strong>S8</strong></td><td>API surface</td><td>endpoints, <code>ProblemDetailsMapper</code>, auth/security middleware, versioning</td><td>HIGH (auth) / MED (endpoints)</td><td>S7</td><td>0001, 0002, 0003, 0010</td>
+</tr>
+<tr>
+<td><strong>S9</strong></td><td>Reconciliation seam</td><td><code>IReconciliationHook</code> + <code>NoOpReconciliationHook</code> (inert, no caller in v1)</td><td>LOW (HIGH if activated)</td><td>S4</td><td>(FR-15, deferred)</td>
+</tr>
+<tr>
+<td><strong>S10</strong></td><td>Cross-cutting</td><td>telemetry sink, config (<code>IOptionsMonitor</code>), CI gates, load-harness stub</td><td>HIGH (pipeline)</td><td>S8</td><td>0007, 0010</td>
+</tr>
+</tbody></table>
+
+<p><strong>Recommended order &amp; parallelization (from the design):</strong></p>
+
+<ul>
+<li><strong>S1 → S2 → S3 → S4 is the critical spine and comes first.</strong> AQ-01 + AQ-02 (match key +</li>
+</ul>
+<p>  concurrency) are the highest-risk part of the system; S3&#x27;s pure decision and S4&#x27;s atomic</p>
+<p>  store <em>are</em> that risk. Write the <strong>four canonical matching cases</strong> (idempotent in-window</p>
+<p>  repeat, out-of-window new, distinct-loss-same-policy new, no-policy always-new) and the</p>
+<p>  <strong>day-6/7/8 + 168 h+1 s boundary</strong> as the first tests (TDD, Constitution Principle 3)</p>
+<p>  before broadening.</p>
+<ul>
+<li><strong>After S4, {S5, S6, S9} run concurrently</strong> — they hang off the store.</li>
+<li><strong>S7 integrates the spine; S8 exposes it; S10 is cross-cutting throughout</strong> — its CI /</li>
+</ul>
+<p>  analyzer gates stand up in parallel with S1 from day one (they already exist as rails).</p>
+<ul>
+<li>The remaining feature specs (0008 status transitions, 0009 adjuster assignment, 0011</li>
+</ul>
+<p>  notes, 0012 document upload, 0013 coverage-decision, 0014 worklist filtering, 0015</p>
+<p>  fast-path queue) are P1/P2 breadth — triaged into Build after the spine and API are green.</p>
+
+<p><strong>First spec to pick up: S1 — Domain core.</strong> The skeleton proved the plumbing and the</p>
+<p>rails; S1 begins the safety-critical spine where the real work lives. Do not start S3</p>
+<p>before S1/S2 are green — the match key and the clock are its only inputs.</p>
+
+<hr>
+
+<h2>3. Interface contracts between sections</h2>
+
+<p>These keep sections independently buildable and testable. They are the seams the Build</p>
+<p>loop must honor exactly (source: <code>phase3-handoff.md</code> §4).</p>
+
+<ul>
+<li><strong>S3 → S7:</strong> <code>MatchDecision(incoming, candidate?, anchorTimestamp) → Decision</code>. **Pure —</li>
+</ul>
+<p>  no I/O, no clock.** S7 supplies the candidate (from S4) and the anchor (from the</p>
+<p>  candidate claim).</p>
+<ul>
+<li><strong>S4 → S7:</strong> `IClaimStore.FindOrCreate(matchKey, incomingReport, nowUtc) → (Claim,</li>
+</ul>
+<p>  DecisionOutcome)<code> is &lt;strong&gt;atomic&lt;/strong&gt; (ADR-002). Plus </code>Append<code>, </code>GetById`. The no-policy path</p>
+<p>  calls a distinct <code>CreateUnmatched(incomingReport)</code> that <strong>never touches the index</strong></p>
+<p>  (ADR-006).</p>
+<ul>
+<li><strong>S5 → S7:</strong> <code>IAuditStore.Append(record)</code> participates in the <strong>same unit of work</strong>; plus</li>
+</ul>
+<p>  <code>GetByClaimId</code>, <code>GetByReportId</code>. S7 must treat an audit-append failure as a</p>
+<p>  decision-not-committed <strong>503</strong> (BR-06).</p>
+<ul>
+<li><strong>S2 → S3/S4/S7:</strong> <code>IClock.UtcNow</code> is the <strong>only</strong> time source — no direct</li>
+</ul>
+<p>  <code>DateTime.UtcNow</code> anywhere (analyzer-enforced).</p>
+<ul>
+<li><strong>S6 → S5:</strong> the advisory returns <code>IReadOnlyList&lt;ClaimId&gt;</code> written <strong>only</strong> to</li>
+</ul>
+<p>  <code>AuditRecord.possibleDuplicateCandidates</code>; failure degrades to empty and <strong>never blocks</strong></p>
+<p>  S7.</p>
+<ul>
+<li><strong>S7 → S8:</strong> <code>IntakeService.Handle(request) → Result&lt;IntakeResult&gt;</code>; S8 maps <code>Result</code></li>
+</ul>
+<p>  failure categories to ProblemDetails (api-contracts §5).</p>
+<ul>
+<li><strong>S9 → composition root:</strong> <code>IReconciliationHook</code> bound to <code>NoOpReconciliationHook</code>; **no</li>
+</ul>
+<p>  section may call it in v1.**</p>
+
+<hr>
+
+<h2>4. Risk-tier map reference (incl. Phase 2 security gates)</h2>
+
+<p>Full map: <code>risk-tier-map.md</code>. In one line for the loop: the matching decision (S3), the</p>
+<p>atomic store (S4), the no-policy path (S6), the audit unit-of-work (S5), the window (S2),</p>
+<p>the domain core (S1), auth/security (S8), and the pipeline/infra (S10) are <strong>HIGH</strong> and</p>
+<p>carry a named sign-off. The <strong>Phase 2 security gates</strong> are wired and fire by path —</p>
+<p><code>^.github/</code>, <code>^.claude/settings.json</code>, <code>^.claude/hooks/</code>, <code>^scripts/rails/</code>, <code>/Auth/</code>,</p>
+<p><code>/Identity/</code>, <code>/Security/</code>, <code>/SecurityAttributes/</code>, <code>/Migrations/</code>, <code>^infra/</code> — plus the</p>
+<p><code>risk:high</code> label on the matching data path. Each has fired on a real PR (<code>foundation-report.md</code></p>
+<p>§3). Fail-closed: a gated change whose review can&#x27;t complete blocks.</p>
+
+<hr>
+
+<h2>5. Cadence calendar (with WIP cap and review-wait tripwire)</h2>
+
+<p>Full detail: <code>cadence-plan.md</code>. For Build&#x27;s first day:</p>
+
+<ul>
+<li><strong>Loop:</strong> Intent → Delegate → Discern; Orchestrator and Checker are never the same person</li>
+</ul>
+<p>  for a spec (non-author + code-owner approval enforced by branch protection).</p>
+<ul>
+<li><strong>Ceremonies:</strong> daily flow check (Maya Chen) · daily intent triage (rotating</li>
+</ul>
+<p>  Orchestrator) · weekly retro+ (Maya Chen) · weekly setup review (Rob Feld).</p>
+<ul>
+<li><strong>WIP cap:</strong> <strong>2</strong> concurrent specs in flight (review capacity is the bottleneck on a</li>
+</ul>
+<p>  safety-critical product). When hit, no new spec enters Delegate; swarm Discern.</p>
+<ul>
+<li><strong>Review-wait tripwire:</strong> <strong>24 h</strong> standard, <strong>4 h</strong> HIGH/security. On breach: freeze new</li>
+</ul>
+<p>  streams, swarm the waiting PR, escalate (Rob Feld / Maya Chen; page the named sign-off on</p>
+<p>  a HIGH stall).</p>
+<ul>
+<li><strong>Steering numbers:</strong> accepted-as-is rate, review wait, rework/revert, escaped bugs, the</li>
+</ul>
+<p>  DORA four, and security-review wait (own line). <strong>Banned:</strong> velocity, story points, PR</p>
+<p>  count, LOC.</p>
+
+<hr>
+
+<h2>6. Open questions (carried under original IDs)</h2>
+
+<table><thead><tr>
+<th>ID</th><th>Question</th><th>Resolve during</th>
+</tr></thead><tbody>
+<tr>
+<td>OQ-1</td><td>Location-normalization edge rules (partial structured address, non-ASCII case-folding) — stay conservative, never collapse two distinct locations (ADR-001).</td><td>S1</td>
+</tr>
+<tr>
+<td>OQ-2</td><td>Confirm the <code>FindOrCreate</code> <code>GetOrAdd</code> factory does no observable work, so a discarded losing factory is inert (ADR-002).</td><td>S4</td>
+</tr>
+<tr>
+<td>OQ-3</td><td>Match-index eviction: evict-on-touch vs sweep — measure under the concurrency test; never evict a still-in-window claim (ADR-007).</td><td>S4</td>
+</tr>
+<tr>
+<td>OQ-4</td><td>Confirm a same-<code>reportId</code> replay returns the original result without re-running matching, distinct from business idempotency (api-contracts §3.4).</td><td>S7</td>
+</tr>
+<tr>
+<td>OQ-5</td><td><code>ruleVersion</code> / <code>specId</code> source (<code>IOptionsMonitor</code>) and how a rule change bumps <code>ruleVersion</code> for replay (ADR-005, NFR-15).</td><td>S5 / S10</td>
+</tr>
+<tr>
+<td>OQ-6</td><td>Replace the <code>@MCKRUZ</code> reference owner in <code>CODEOWNERS</code> with the pod team handle before go-live; confirm the FR-15 late-reconciliation deferral on record with Priya Nadler (R-07).</td><td>Before first HIGH merge</td>
+</tr>
+</tbody></table>
+
+<p><strong>Definition of feature-complete</strong> (full text in <code>cadence-plan.md</code> §6): all P0 FRs green;</p>
+<p>100% coverage on the critical paths (S3/S4/S5) and ≥ 80% overall; the adversarial matching</p>
+<p>corpus passing with <strong>over-merge rate = 0 and idempotency = 100%</strong> in dev; every HIGH spec</p>
+<p>carrying its named sign-off; all open questions resolved or signed-off deferrals.</p>
+
+<p><strong>Build may begin.</strong> Pick up S1. — Rob Feld, Setup Owner, 2026-07-24</p>
+</div>
+</div>
+
+  <div class="report-footer">
+    <span>claude-code-sdlc — Phase 3 Report</span>
+    <span>2026-07-24 12:11 UTC</span>
+  </div>
+</main>
+
+<script>
+// Highlight active nav item on scroll
+const sections = document.querySelectorAll('.artifact-section');
+const navLinks = document.querySelectorAll('.sidebar-nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'dark', themeVariables: { primaryColor: '#a78bfa', primaryTextColor: '#e2e8f0', lineColor: '#64748b', secondaryColor: '#1e293b', tertiaryColor: '#0f172a' } });
+</script>
+</body>
+</html>
