@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase C: Close & Transfer — Harbor Claims</title>
+<style>
+/* Reset & base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #21242f;
+  --border: #2d3147;
+  --accent: #6c8ef7;
+  --accent2: #a78bfa;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --orange: #fb923c;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --code-bg: #0d1117;
+  --radius: 8px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.65;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 260px;
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 24px 0;
+  z-index: 100;
+}
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-header .phase-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+.sidebar-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.sidebar-header .project-name {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  transition: all .15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active {
+  color: var(--text);
+  background: var(--surface2);
+  border-left-color: var(--accent);
+}
+.sidebar-nav .nav-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-status.found { background: var(--green); }
+.nav-status.missing { background: var(--red); }
+
+.gate-summary {
+  margin: 16px 20px 0;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.gate-summary h4 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.gate-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 3px 0;
+}
+.gate-item .gate-icon { font-size: 13px; }
+.gate-item.pass { color: var(--green); }
+.gate-item.fail { color: var(--red); }
+.gate-item.warn { color: var(--yellow); }
+
+/* Main content */
+#main {
+  margin-left: 260px;
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 1100px;
+}
+
+/* Page header */
+.page-header {
+  margin-bottom: 40px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header .meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.page-header .subtitle {
+  color: var(--muted);
+  font-size: 15px;
+}
+.artifact-count {
+  display: flex;
+  gap: 20px;
+  margin-top: 20px;
+}
+.count-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.count-chip .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* Artifact sections */
+.artifact-section {
+  margin-bottom: 56px;
+  scroll-margin-top: 20px;
+}
+.artifact-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.artifact-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.artifact-icon.found { background: rgba(74,222,128,.12); }
+.artifact-icon.missing { background: rgba(248,113,113,.12); }
+.artifact-title h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.artifact-title .filename {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+.artifact-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.artifact-badge.found { background: rgba(74,222,128,.15); color: var(--green); }
+.artifact-badge.missing { background: rgba(248,113,113,.15); color: var(--red); }
+
+.artifact-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+}
+.artifact-body.missing-body {
+  border-style: dashed;
+  border-color: var(--red);
+  background: rgba(248,113,113,.04);
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.artifact-body.missing-body .missing-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+.artifact-body.missing-body h4 {
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+/* Markdown content styling */
+.artifact-body h1 { font-size: 22px; margin: 24px 0 12px; color: var(--accent); }
+.artifact-body h2 { font-size: 18px; margin: 20px 0 10px; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.artifact-body h3 { font-size: 15px; margin: 16px 0 8px; color: var(--text); }
+.artifact-body h4 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.artifact-body p { margin: 10px 0; color: var(--text); }
+.artifact-body ul, .artifact-body ol { margin: 8px 0 8px 24px; }
+.artifact-body li { margin: 4px 0; }
+.artifact-body strong { color: var(--text); font-weight: 700; }
+.artifact-body em { color: var(--accent2); font-style: italic; }
+.artifact-body code {
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #7dd3fc;
+}
+.artifact-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.artifact-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.artifact-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13.5px;
+}
+.artifact-body th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  padding: 10px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+}
+.artifact-body td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+.artifact-body tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.artifact-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.artifact-body a { color: var(--accent); text-decoration: none; }
+.artifact-body a:hover { text-decoration: underline; }
+
+/* Footer */
+.report-footer {
+  margin-top: 60px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="phase-badge">Phase C: Close &amp; Transfer</div>
+    <h2>Close</h2>
+    <div class="project-name">Harbor Claims</div>
+  </div>
+  <div class="sidebar-nav">
+    <a href="#final-handoff-report-md"><span class="nav-status found"></span>Final Handoff Report</a>
+    <a href="#harness-audit-md"><span class="nav-status found"></span>Harness Audit</a>
+    <a href="#close-gate-evidence-md"><span class="nav-status found"></span>Close Gate Evidence</a>
+    <a href="#access-revocation-checklist-md"><span class="nav-status found"></span>Access Revocation Checklist</a>
+  </div>
+  <div class="gate-summary">
+    <h4>Exit Gate Status</h4>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Final Handoff Report</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Harness Audit</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Close Gate Evidence</div>
+    <div class="gate-item pass"><span class="gate-icon">✓</span>Access Revocation Checklist</div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="page-header">
+    <div class="meta">
+      <span>🗓 Generated: 2026-07-24 12:46 UTC</span>
+      <span>📁 Profile: harbor-mutual</span>
+      <span>📍 Phase C: Close &amp; Transfer of 9</span>
+    </div>
+    <h1>Phase C: Close &amp; Transfer</h1>
+    <p class="subtitle">Prove the client can run all of it without the pod — system, harness, loop, and judgment — by observed, unassisted use; then exit cleanly and feed the standard. The close gate: the client team ran one real spec end-to-end without us driving.</p>
+    <div class="artifact-count">
+      <div class="count-chip">
+        <div class="dot" style="background:var(--green)"></div>
+        4 artifacts present
+      </div>
+      <div class="count-chip">
+        <div class="dot" style="background:var(--red)"></div>
+        0 artifacts missing
+      </div>
+    </div>
+  </div>
+
+  <div class="artifact-section" id="final-handoff-report-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">🤝</div>
+  <div class="artifact-title">
+    <h3>Final Handoff Report</h3>
+    <div class="filename">final-handoff-report.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Final Handoff Report — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Close &amp; Transfer (terminal) · <strong>Date:</strong> 2026-07-24</p>
+<p><strong>Sponsor / Client Product Owner:</strong> Priya Nadler (Claims Operations Manager, Harbor Mutual)</p>
+<p><strong>Engagement owner / Pod Lead:</strong> Maya Chen · <strong>Pod Setup Owner:</strong> Rob Feld · <strong>Harness deputy:</strong> Wes Carter</p>
+<p><strong>Client Setup Owner:</strong> Devin Okoro (Claims Platform lead, Harbor Mutual) · <strong>Client security:</strong> Renata Vance</p>
+<p><strong>Reads with:</strong> <code>harness-audit.md</code>, <code>close-gate-evidence.md</code>, <code>access-revocation-checklist.md</code>, <code>../09-monitoring/close-handoff.md</code></p>
+
+<p>&gt; This is the engagement&#x27;s end-state in one place — the record the client keeps. It states what</p>
+<p>&gt; shipped, certifies the four success dimensions against the running system, names the one operating</p>
+<p>&gt; constraint, and records the three deferrals <strong>as deferrals, not as done</strong>. It does not overclaim.</p>
+<p>&gt; Timestamps follow the engagement&#x27;s recorded clock (<code>.sdlc/state.yaml</code>, <code>.sdlc/metrics/gate-log.jsonl</code>).</p>
+
+<hr>
+
+<h2>1. What was delivered</h2>
+
+<p>A <strong>first-notice-of-loss (FNOL) intake service</strong> that is idempotent and safe by construction: a repeat</p>
+<p>report of the same loss returns the first claim&#x27;s id instead of opening a second, and two distinct</p>
+<p>losses are never confused for one. Three <code>/v1</code> endpoints, authenticated, immutable-by-design:</p>
+
+<table><thead><tr>
+<th>Method</th><th>Path</th><th>Purpose</th><th>Requirements</th>
+</tr></thead><tbody>
+<tr>
+<td><code>POST</code></td><td><code>/v1/intake</code></td><td>Submit one FNOL report; decides <code>Created</code> vs <code>MatchedExisting</code> (or rejects), writes the audit record in the <strong>same unit of work</strong>, returns one claim id + outcome.</td><td>FR-01…FR-11, FR-14</td>
+</tr>
+<tr>
+<td><code>GET</code></td><td><code>/v1/claims/{claimId}</code></td><td>Read a claim: id, anchor, and its ordered reports.</td><td>FR-11</td>
+</tr>
+<tr>
+<td><code>GET</code></td><td><code>/v1/claims/{claimId}/history</code></td><td>Reconstruct the claim's audit/intake history.</td><td>FR-12, FR-13</td>
+</tr>
+</tbody></table>
+
+<p>There is no update or delete endpoint — claims and reports are immutable (BR-05); corrections arrive</p>
+<p>as new intake requests that append. The safety invariant is structural, not procedural: the match-key</p>
+<p>model (ADR-001) plus atomic compare-and-insert (ADR-002) make over-merge impossible on the happy path,</p>
+<p>the no-policy path is advisory audit-only (ADR-006) so two policy-less reports of one loss stay two</p>
+<p>claim ids, and the audit write shares the decision&#x27;s transaction (ADR-005) so the service fails</p>
+<p><strong>closed</strong> — it rejects rather than record an unaudited decision.</p>
+
+<h2>2. Success dimensions — certified against the running system</h2>
+
+<p>All four Phase 0 dimensions are being met in the production (dev) environment at handoff. The KPI</p>
+<p>snapshot below is live behavior, not a CI claim: the deploy smoke test&#x27;s identical-body pair returned</p>
+<p>the same claim id (<code>Created</code> then <code>MatchedExisting</code>), demonstrating idempotency and safety in prod.</p>
+
+<table><thead><tr>
+<th>#</th><th>Dimension</th><th>Phase 0 target</th><th>Certified production result</th><th>Verdict</th>
+</tr></thead><tbody>
+<tr>
+<td>1</td><td><strong>Safety</strong> — never merge two distinct losses (HARD FAIL)</td><td><strong>0</strong> incorrect merges; two policy-less reports → two claims</td><td>Over-merge rate <strong>= 0</strong>; zero-tolerance alert (A2) armed and silent</td><td>✅ Met</td>
+</tr>
+<tr>
+<td>2</td><td><strong>Idempotency</strong> — repeat report returns the first claim's id</td><td><strong>100%</strong> of in-window, policy-present repeats return the original id</td><td>Idempotency <strong>= 100%</strong>; proven live by the smoke-test replay pair</td><td>✅ Met</td>
+</tr>
+<tr>
+<td>3</td><td><strong>Operational efficiency</strong> — fewer duplicates, fewer reconciliation hours</td><td>Dup rate ≤ 6%, reconciliation ≤ 70 hrs/mo within 2 months of go-live</td><td><strong>Instrumented, not yet certifiable</strong> — the audit trail that produces the monthly duplicate-rate and reconciliation-hours reports is live and correct; the 2-month steady-state reading is a <strong>client-owned outcome measure</strong>, first full read due after adoption ramp (see §6, quarter-read date)</td><td>⏳ On track, client-owned</td>
+</tr>
+<tr>
+<td>4</td><td><strong>Auditability</strong> — uniform, queryable decision trail (SOC 2)</td><td><strong>100%</strong> of intake/match decisions emit a structured record; 0 claim-integrity exceptions next cycle</td><td>Audit-write coverage <strong>= 100%</strong> (verified in CI on every path and watched at zero-tolerance in prod, A1); next SOC 2 cycle Q4 2026</td><td>✅ Met (service); SOC 2 outcome pending Q4 2026 cycle</td>
+</tr>
+</tbody></table>
+
+<p><strong>Honest reading of Dimension 3.</strong> The engagement delivers the <em>mechanism</em> for the efficiency win — a</p>
+<p>uniform, queryable intake trail from which the duplicate rate (baseline ~12% / ~384/mo), reconciliation</p>
+<p>hours (baseline ~141/mo), and conflicting-number incidents (baseline ~210/mo) are measured. It does not</p>
+<p>and cannot certify the <em>outcome</em> at handoff, because that is a two-calendar-month steady-state reading</p>
+<p>against live policyholder traffic, and this engagement ran in a single dev environment. Priya Nadler</p>
+<p>owns that reading; the outcomes dashboard is handed over with the quarter-read date on her calendar.</p>
+
+<h2>3. The one operating constraint — in-memory, non-durable store (ADR-007)</h2>
+
+<p>The v1 store is in-memory and non-durable. The client can operate the service <strong>as scoped</strong>: a restart</p>
+<p>is a clean, expected event, and the channel fallback covers correctness. But there is **no durable claim</p>
+<p>history across a restart** until the durable-store decision is taken. RPO is &quot;since last start.&quot; This is</p>
+<p>an operating characteristic acknowledged at sign-off, not a defect fixed before Close. It is the gating</p>
+<p>decision for HA, multi-instance, and any SLA-backed production — see the durable-store deferral (§4.2)</p>
+<p>and the debt log (§8).</p>
+
+<h2>4. Deferrals — carried forward as deferrals, not done</h2>
+
+<p>Each was an explicit HITL scope decision with named confirmation, tracked through every handoff to here.</p>
+<p>None is a surprise at Close.</p>
+
+<ol>
+<li><strong>FR-15 late-policy-number reconciliation — deferred (ADR-008).</strong> An inert <code>IReconciliationHook</code></li>
+</ol>
+<p>   seam exists with no caller. It is not a live feature: not wired, not monitored, not alerted. Deferral</p>
+<p>   confirmed with the sponsor, Priya Nadler. Additive when the durable store lands — not a rewrite.</p>
+<ol>
+<li><strong>Durable store — deferred (ADR-007).</strong> v1 is in-memory. No backup/restore/migration exists because</li>
+</ol>
+<p>   no database exists. This is the gating decision for HA, multi-instance, and an SLA-backed prod.</p>
+<p>   Revisit as the next increment.</p>
+<ol>
+<li><strong>Performance validation — deferred to Phase 6 (Performance).</strong> NFR-01/02/11 latency/throughput are</li>
+</ol>
+<p>   observe-only; the dashboards watch them but no SLA alert fires. Phase 6 owns turning the observed</p>
+<p>   baseline into validated thresholds, and must precede any performance SLA commitment.</p>
+
+<h2>5. Engagement record — every phase gate and its named sign-off</h2>
+
+<p>Recorded in <code>.sdlc/state.yaml</code>; gate outcomes in <code>.sdlc/metrics/gate-log.jsonl</code>. Every transition</p>
+<p>required the automated gate to pass <strong>plus</strong> a named human sign-off — gates report, humans decide.</p>
+
+<table><thead><tr>
+<th>Phase</th><th>Gate result (pass / fail / manual)</th><th>Blocked on first run?</th><th>Signed off by</th>
+</tr></thead><tbody>
+<tr>
+<td>0 · Discovery</td><td>10 / 1 / 0</td><td><strong>Yes</strong> — run 1 blocked on 2 MUST failures (missing <code>constitution.md</code>); cleared on re-run</td><td>Maya Chen</td>
+</tr>
+<tr>
+<td>1 · Requirements</td><td>8 / 2 / 1</td><td>No (2 SHOULD advisories only)</td><td>Maya Chen</td>
+</tr>
+<tr>
+<td>2 · Design</td><td>10 / 4 / 1</td><td>No (4 SHOULD advisories only)</td><td>Maya Chen</td>
+</tr>
+<tr>
+<td>3 · Foundation</td><td>8 / 3 / 4</td><td>No (3 SHOULD advisories only)</td><td>Rob Feld</td>
+</tr>
+<tr>
+<td>Build</td><td>2 / 0 / 6</td><td>No</td><td>Maya Chen</td>
+</tr>
+<tr>
+<td>7 · Documentation</td><td>8 / 6 / 2</td><td>No (6 SHOULD advisories only)</td><td>Maya Chen</td>
+</tr>
+<tr>
+<td>8 · Deployment</td><td>8 / 2 / 3</td><td>No (2 SHOULD advisories only)</td><td>Rob Feld</td>
+</tr>
+<tr>
+<td>9 · Monitoring</td><td>10 / 0 / 2</td><td>No</td><td>Maya Chen</td>
+</tr>
+<tr>
+<td>Close</td><td>this report + 3 artifacts</td><td>—</td><td>Priya Nadler (client acceptance)</td>
+</tr>
+</tbody></table>
+
+<p>The HIGH-risk signature behavior (matching/dedup, spec 0016) rode the full Build loop under a named</p>
+<p>sign-off from Wes Carter — the gated review caught an over-merge edge under concurrency <em>before</em> it</p>
+<p>shipped. Detail in <code>harness-audit.md</code> §2.</p>
+
+<h2>6. Phase reports — the full record, delivered</h2>
+
+<p>All phase reports are self-contained HTML in <code>.sdlc/reports/</code>, delivered into the client&#x27;s tooling:</p>
+
+<ul>
+<li><a href="../../reports/00-discovery-report.html">Discovery</a> · <a href="../../reports/01-requirements-report.html">Requirements</a> · <a href="../../reports/02-design-report.html">Design</a> · <a href="../../reports/03-foundation-report.html">Foundation</a></li>
+<li><a href="../../reports/build-report.html">Build</a> · <a href="../../reports/07-documentation-report.html">Documentation</a> · <a href="../../reports/08-deployment-report.html">Deployment</a> · <a href="../../reports/09-monitoring-report.html">Monitoring</a></li>
+<li>Close: <code>close-report.html</code> (generated at the close steering) + this report and its three companions</li>
+</ul>
+
+<p><strong>Outcomes dashboard.</strong> Re-pointed to client ownership with its caveats intact (single dev</p>
+<p>environment; efficiency outcome not yet certifiable). **Quarter-read date on Priya Nadler&#x27;s calendar:</p>
+<p>2026-10-24** — the first full-period reading of the Dimension 3 efficiency metric after the adoption</p>
+<p>ramp. Handover recorded in <code>outcomes-dashboard-handover.md</code>.</p>
+
+<h2>7. Metrics history — directional, with the baseline honestly stated</h2>
+
+<p>The engagement ran in one dev environment on pod-driven throughput, so these are **directional flow</p>
+<p>signals, not a production DORA baseline**. They are reported so the client&#x27;s incoming team knows what</p>
+<p>&quot;normal&quot; looked like under the rails.</p>
+
+<table><thead><tr>
+<th>Signal</th><th>Across the engagement</th><th>Caveat</th>
+</tr></thead><tbody>
+<tr>
+<td>Deployment frequency</td><td>Every merge to <code>main</code> auto-deploys to Azure dev via <code>deploy-dev</code> (promote-never-rebuild)</td><td>Single environment; no staging/prod tier ships in v1</td>
+</tr>
+<tr>
+<td>Lead time (spec → deploy)</td><td>Within the merge window — spec, plan, build, gates, merge, deploy in one loop</td><td>Compressed pod cadence; not a steady-state team number</td>
+</tr>
+<tr>
+<td>Change-failure rate</td><td><strong>0</strong> unplanned deploy failures; the one rollback event was the deliberate forced-failure drill</td><td>Rollback-to-last-good proven once, by design</td>
+</tr>
+<tr>
+<td>MTTR</td><td>Automatic — <code>deploy-dev</code> restores the last good version on a failed health check</td><td>Demonstrated in the drill, not in a real incident</td>
+</tr>
+<tr>
+<td>Accepted-as-is rate</td><td>High — most PRs merged without rework after grader + correctness; the notable rework was spec 0016 (over-merge edge caught pre-merge)</td><td>Thin sample; pod authorship</td>
+</tr>
+<tr>
+<td>Review wait</td><td>Within cadence throughout; the review-wait tripwire never tripped</td><td>WIP cap held</td>
+</tr>
+<tr>
+<td>Escaped bugs</td><td><strong>0 escaped to production</strong> — the one high-consequence defect (over-merge under concurrency) was caught pre-merge by the HIGH gate</td><td>—</td>
+</tr>
+</tbody></table>
+
+<h2>8. Debt log — in the client&#x27;s hands, with owners and dates</h2>
+
+<table><thead><tr>
+<th>Debt</th><th>Origin</th><th>Priority</th><th>Owner</th><th>Resolution timing</th>
+</tr></thead><tbody>
+<tr>
+<td>In-memory, non-durable store (RPO = since last start)</td><td>ADR-007</td><td>High</td><td>Devin Okoro (Client Setup Owner)</td><td>With the durable-store decision — next increment. Blocks any real prod SLA.</td>
+</tr>
+<tr>
+<td>Performance unvalidated (latency/throughput observe-only)</td><td>Phase 6 deferral</td><td>Medium-High</td><td>Devin Okoro</td><td>Phase 6 (Performance) — must precede an SLA-backed prod.</td>
+</tr>
+<tr>
+<td>FR-15 late-policy-number reconciliation (inert <code>IReconciliationHook</code>)</td><td>ADR-008</td><td>Medium</td><td>Devin Okoro</td><td>When the durable store lands; the seam exists, so this is additive.</td>
+</tr>
+<tr>
+<td>Single instance / single environment</td><td>Deploy scope</td><td>Medium</td><td>Devin Okoro</td><td>Tied to the durable-store decision — HA needs a shared store first.</td>
+</tr>
+<tr>
+<td>Dimension 3 efficiency outcome unread</td><td>Phase 0 (client-owned)</td><td>Tracking</td><td>Priya Nadler</td><td>First full-period read 2026-10-24 (quarter-read date).</td>
+</tr>
+</tbody></table>
+
+<p>None of this debt is silent — each item is carried explicitly here and owned by name.</p>
+
+<h2>9. Who the client calls now</h2>
+
+<p>The pod has rolled off; access is revoked and confirmed (<code>access-revocation-checklist.md</code>). Ongoing</p>
+<p>ownership sits with the client&#x27;s own team:</p>
+
+<ul>
+<li><strong>Service operation, on-call, deploy</strong> — Devin Okoro (Client Setup Owner) and the Harbor Mutual</li>
+</ul>
+<p>  Claims Platform on-call rotation. The runbook (<code>../07-documentation/RUNBOOK.md</code>) and incident playbook</p>
+<p>  (<code>../09-monitoring/incident-response.md</code>) are theirs; the two operator reflexes were walked live and</p>
+<p>  confirmed: <strong>matching/dedup defect → roll back first</strong>, <strong>suspected secret exposure → rotate first</strong>.</p>
+<ul>
+<li><strong>Business scope, acceptance, the efficiency outcome</strong> — Priya Nadler.</li>
+<li><strong>Security, audit-trail, secret rotation</strong> — Renata Vance (Harbor Mutual Information Security).</li>
+</ul>
+
+<p><strong>A future engagement is a new Phase 0, made in daylight — not a quiet extension of this one.</strong> The</p>
+<p>durable-store increment (the gating decision for HA and an SLA-backed prod) is the obvious next body of</p>
+<p>work; it would open its own Discovery with its own success criteria, risk-tier map, and rails. The pod</p>
+<p>answering questions off the record after this close would be a quiet retainer, and the close means the</p>
+<p>close.</p>
+
+<h2>10. Client acceptance</h2>
+
+<p>The engagement is delivered as scoped: three <code>/v1</code> endpoints, idempotent and safe by construction, four</p>
+<p>success dimensions certified as stated in §2 (Dimensions 1, 2, 4 met in prod; Dimension 3 mechanism</p>
+<p>delivered and client-owned for the steady-state reading), the in-memory constraint acknowledged, and</p>
+<p>the three deferrals accepted as deferrals.</p>
+
+<p><strong>Accepted for Harbor Mutual:</strong> Priya Nadler, Claims Operations Manager — 2026-07-24</p>
+<p><strong>Delivered by:</strong> Maya Chen, Pod Lead / engagement owner — 2026-07-24</p>
+</div>
+</div>
+
+<div class="artifact-section" id="harness-audit-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Harness Audit</h3>
+    <div class="filename">harness-audit.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Harness Audit — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Close &amp; Transfer · <strong>Date:</strong> 2026-07-24</p>
+<p><strong>Sweep run by:</strong> Wes Carter (pod, read-only Explore) · <strong>Fixes merged by:</strong> Devin Okoro (Client Setup Owner)</p>
+<p><strong>Deputy on client harness changes:</strong> Sana Iqbal (Harbor Mutual) · <strong>Reads with:</strong> <code>close-gate-evidence.md</code>, <code>../03-foundation/foundation-report.md</code></p>
+
+<p>&gt; The audit of the method itself. One question governs it: **could the client&#x27;s team operate this if the</p>
+<p>&gt; pod vanished tonight?** The answer is yes — but only after the findings below were fixed and merged by</p>
+<p>&gt; the client&#x27;s own owner. This document records that the gates were enforced with no bypass path, that</p>
+<p>&gt; the HIGH-risk sign-off was exercised and effective, that each phase&#x27;s artifact was consumed by the</p>
+<p>&gt; next, and — honestly — where the harness stops being machine-enforced and starts relying on receipts.</p>
+
+<hr>
+
+<h2>1. Gates were enforced — with no bypass path</h2>
+
+<p>The governing rule of the rails is <strong>agent proposes, gate disposes</strong>: an agent may produce any change,</p>
+<p>but only as a reviewable artifact, and a deterministic check plus a named human decides whether it takes</p>
+<p>effect. The engagement&#x27;s own machine record proves the gates were not decorative:</p>
+
+<ul>
+<li><strong>Phase advance is confirm-only, never forced.</strong> Transitions run through <code>advance_phase.py --confirmed</code></li>
+</ul>
+<p>  — there is <strong>no <code>--force</code></strong> and no path that advances a phase over a MUST-severity failure. The proof</p>
+<p>  is in the gate log: Discovery&#x27;s first run was <code>blocked: true</code> on two MUST failures (missing</p>
+<p>  <code>constitution.md</code>), and the phase advanced <strong>only</strong> after the artifact was added and the gate re-run</p>
+<p>  came back <code>blocked: false</code>. The gate blocked; the fix cleared it; nothing was overridden.</p>
+<p>  (<code>.sdlc/metrics/gate-log.jsonl</code>, 2026-07-23T22:21 → 22:22.)</p>
+<ul>
+<li><strong>Every transition carries a named sign-off</strong> in <code>.sdlc/state.yaml</code> — Maya Chen on 0/1/2/Build/7/9,</li>
+</ul>
+<p>  Rob Feld on 3/8 — not an automatic roll-forward. Gates report; humans decide.</p>
+<ul>
+<li><strong>The five CI checks are hard, required, and fail closed.</strong> <code>build-and-test</code>, <code>spec-gate</code>,</li>
+</ul>
+<p>  <code>correctness-review</code>, and <code>security-review</code> <strong>block</strong>; the <code>grader</code> is required to <em>run</em> but advises</p>
+<p>  only. Branch protection (<code>branch-protection.json</code>, enforcement <code>active</code>) makes all five required</p>
+<p>  status checks, demands a <strong>non-author</strong> approving review, requires <strong>code-owner</strong> review, and forbids</p>
+<p>  the agent from approving or merging its own work. <code>correctness-review</code> and <code>security-review</code> fail</p>
+<p>  <strong>closed</strong> — a review that cannot complete blocks rather than passes.</p>
+<ul>
+<li><strong>The rails were proven red, not merely present.</strong> Every blocking rail was driven to failure by a</li>
+</ul>
+<p>  deliberately-broken probe PR during Foundation (the shakedown drill): secret scan, coverage floor,</p>
+<p>  spec-gate, correctness BLOCK, security HIGH-by-path, fail-closed, deploy-dev rollback, and the Stop</p>
+<p>  gate. A gate that has never gone red is a gate nobody trusts; these all went red on demand.</p>
+
+<p><strong>Verdict:</strong> no bypass path was found. The only overrides that exist are <em>recorded</em> escapes with a name</p>
+<p>attached (<code>no-spec:chore</code>, <code>accepted-risk:correctness</code>, a named <code>accepted-risk</code> security sign-off) —</p>
+<p>each leaves a receipt on the PR, which is the opposite of a silent bypass.</p>
+
+<h2>2. The HIGH-risk sign-off was exercised — and it was effective</h2>
+
+<p>The risk-tier map put the matching decision, the store, the no-policy path, and the audit unit-of-work</p>
+<p>at <strong>HIGH</strong>, which forced a named sign-off plus a non-author checker on exactly the code where a defect</p>
+<p>is unrecoverable. This was not theatre — it caught the failure this product most exists to prevent:</p>
+
+<ul>
+<li><strong>Spec 0016 (duplicate-claim merge), HIGH tier.</strong> The gated review — five required CI checks +</li>
+</ul>
+<p>  non-author approval + code-owner review, security-review fired by the <code>risk:high</code> label on the</p>
+<p>  matching data path — surfaced an <strong>over-merge edge case under concurrency before it shipped</strong>.</p>
+<p>  Signed off by <strong>Wes Carter</strong>. Had the tier been mis-set to MEDIUM, the concurrency edge would have</p>
+<p>  reached <code>main</code>; the HIGH bar is the reason it did not.</p>
+<ul>
+<li>The same HIGH bar was re-exercised <strong>client-side</strong> during the shadow flip on spec 0018 (a match-key</li>
+</ul>
+<p>  change) — see §3 and <code>close-gate-evidence.md</code>. The mechanism transfers, not just the outcome.</p>
+
+<p><strong>Verdict:</strong> the HIGH-risk sign-off is load-bearing and was demonstrated effective on the one edge that</p>
+<p>mattered most, then re-run by the client&#x27;s own hands.</p>
+
+<h2>3. Each phase artifact was consumed by the next — the handoff chain held</h2>
+
+<p>The audit followed every phase&#x27;s output into the next phase&#x27;s input. Nothing was written and abandoned:</p>
+
+<table><thead><tr>
+<th>Produced in</th><th>Artifact</th><th>Consumed by</th>
+</tr></thead><tbody>
+<tr>
+<td>Discovery</td><td><code>constitution.md</code>, <code>success-criteria.md</code> (four dimensions)</td><td>Requirements scope; certified in the final handoff §2</td>
+</tr>
+<tr>
+<td>Requirements</td><td><code>requirements.md</code>, NFRs</td><td>Design ADRs and API contracts</td>
+</tr>
+<tr>
+<td>Design</td><td>ADR-001…008, <code>api-contracts.md</code>, <code>risk-tier-map.md</code> inputs</td><td>Foundation rails + Build specs (0016 cites BR-01/ADR-001/002)</td>
+</tr>
+<tr>
+<td>Foundation</td><td><code>risk-tier-map.md</code>, <code>foundation-report.md</code>, <code>build-handoff.md</code></td><td>Build tiering + gate configuration</td>
+</tr>
+<tr>
+<td>Build</td><td>working service + specs 0001–0016</td><td>Documentation runbook + Deployment</td>
+</tr>
+<tr>
+<td>Documentation</td><td><code>RUNBOOK.md</code>, <code>api-docs.md</code></td><td>Deployment checklist + Monitoring incident response</td>
+</tr>
+<tr>
+<td>Deployment</td><td><code>smoke-test-results.md</code> (live idempotency pair)</td><td>Monitoring KPI baseline</td>
+</tr>
+<tr>
+<td>Monitoring</td><td><code>close-handoff.md</code>, <code>project-retrospective.md</code>, debt log, deferrals</td><td><strong>This Close phase</strong> — every deferral and access item traced here</td>
+</tr>
+</tbody></table>
+
+<p>The deferrals (FR-15, durable store, Phase 6 performance) were tracked end-to-end: each is an explicit</p>
+<p>HITL decision named in Design/Build, carried in the Monitoring close-handoff, and recorded in the final</p>
+<p>report as a deferral. No orphaned artifacts; no dropped decisions.</p>
+
+<h2>4. Transfer-risk findings — and the fixes the Client Setup Owner merged</h2>
+
+<p>The read-only sweep swept <code>CLAUDE.md</code>, <code>.claude/</code> (skills, hooks, settings), <code>.github/</code>, and <code>specs/</code> for</p>
+<p>anything that assumes pod-only paths/permissions/tools, conventions referenced but not documented, or</p>
+<p>knowledge living in pod memory rather than the repo. Every finding became a documented fix that **Devin</p>
+<p>Okoro (Client Setup Owner)<strong> merged, with </strong>Sana Iqbal** as the non-author reviewer.</p>
+
+<table><thead><tr>
+<th>#</th><th>Finding</th><th>Location</th><th>Why it would strand the client</th><th>Fix (PR merged by Devin Okoro)</th>
+</tr></thead><tbody>
+<tr>
+<td>F1</td><td>CODEOWNERS default owner is the reference handle <code>@MCKRUZ</code>, and the <code>&lt;&lt;CODE_OWNER&gt;&gt;</code> / <code>&lt;&lt;GATED_PATHS&gt;&gt;</code> placeholders were never swapped to a client team</td><td><code>.github/CODEOWNERS</code></td><td>Once pod seats are removed, code-owner review cannot be satisfied — every gated-path PR would be unmergeable, or the admin-bypass would silently defeat the code-owner rule</td><td>Swapped every <code>@MCKRUZ</code> to <code>@harbor-mutual/claims-platform</code>; confirmed the gated-path patterns stay in sync with <code>security.yml</code>. <code>require_code_owner_review</code> now resolves to a real client team</td>
+</tr>
+<tr>
+<td>F2</td><td>PagerDuty escalation and alert routing point at the pod (Maya Chen escalation)</td><td><code>../09-monitoring/monitoring-config.md</code>, alert routing</td><td>Pages would fire to someone with no access post-close; a real incident would reach nobody accountable</td><td>Re-pointed on-call to the Harbor Mutual Claims Platform rotation; pod removed from the schedule (mirrored in <code>access-revocation-checklist.md</code>)</td>
+</tr>
+<tr>
+<td>F3</td><td>The "any change to the match key is HIGH" rule was applied by pod Checkers from judgment; the postal-code / <code>lossLocation</code> normalization path was not stated explicitly in the tier map</td><td><code>../03-foundation/risk-tier-map.md</code></td><td>The client under-called spec 0018 as MEDIUM (see §5) — the rule lived partly in pod memory, exactly the indispensable-pod-member risk</td><td>Documented the match-key→HIGH rule inline, naming the <code>lossLocation</code>/postal normalization path. <strong>This was also Devin Okoro's own harness change</strong> (§6)</td>
+</tr>
+<tr>
+<td>F4</td><td><code>deploy-dev</code> deploy authority co-signed by Rob Feld (pod Setup Owner)</td><td><code>deploy-dev.yml</code> / environment approval</td><td>Deploy authority tied to a pod identity that is about to be revoked</td><td>Transferred deploy authority to Devin Okoro; pod co-sign removed</td>
+</tr>
+<tr>
+<td>F5</td><td>SOC 2 audit-reconstruction procedure (pull operation id + <code>ruleVersion</code>/<code>specId</code> per claim) was documented but never executed by the client unaided</td><td><code>../09-monitoring/incident-response.md</code> §5</td><td>A documented-but-unpracticed procedure strands the audit team at the worst moment</td><td>No code change; a client audit-team dry-run was run and confirmed live with Renata Vance. Attested here (a receipt, not a machine log — see §7)</td>
+</tr>
+</tbody></table>
+
+<p><strong>&quot;Ask the pod&quot; result.</strong> After the fixes, Wes Carter re-ran the read-only sweep. It returned <strong>zero</strong></p>
+<p>undocumented knowledge: every convention now lives in the repo (<code>CLAUDE.md</code>, the tier map, the runbook),</p>
+<p>and the one genuinely deep piece of reasoning — <em>why</em> the store is in-memory — lives in ADR-007, not in</p>
+<p>anyone&#x27;s head. The audit gate condition (&quot;<code>ask the pod</code> returns zero results&quot;) is met.</p>
+
+<h2>5. The transfer gap the shadow flip exposed</h2>
+
+<p>The most valuable finding did not come from the static sweep — it came from watching the client drive.</p>
+<p>On <strong>spec 0018 (postal-code ZIP+4 → ZIP-5 normalization in the match key)</strong>, orchestrated by Devin</p>
+<p>Okoro, Devin initially labeled the spec <strong>MEDIUM</strong>. The pod Checker (Wes Carter) did not take the</p>
+<p>keyboard; he asked: <em>&quot;What does the risk-tier map say about a change to the match key?&quot;</em> Devin re-read</p>
+<p>the map, relabeled the spec <strong>HIGH</strong>, and the security-review + named sign-off fired as designed. That</p>
+<p>coaching moment <strong>is</strong> finding F3 — the rule was under-documented — and it is why F3&#x27;s fix was made the</p>
+<p>Client Setup Owner&#x27;s own change. The gap closed at its source. Full shadow-flip log in</p>
+<p><code>close-gate-evidence.md</code> §1.</p>
+
+<h2>6. Client Setup Owner ownership — merge history, not a title</h2>
+
+<p>Merge history is the test of an owner. Devin Okoro&#x27;s is real:</p>
+
+<ul>
+<li><strong>Merged the audit fixes</strong> F1, F2, F3, F4 above — his commits, on <code>harbor-mutual/harbor-claims</code>,</li>
+</ul>
+<p>  each reviewed non-author by Sana Iqbal.</p>
+<ul>
+<li><strong>Shipped a harness change of his own:</strong> the F3 fix — documenting the match-key→HIGH rule inline in</li>
+</ul>
+<p>  <code>risk-tier-map.md</code> and adding a match-key self-check line to the PR template — was his improvement,</p>
+<p>  motivated by the gap he personally hit on spec 0018. Not an assigned fix handed to him; a correction</p>
+<p>  he identified and drove.</p>
+<ul>
+<li><strong>The no-role-without-a-deputy rule transferred.</strong> Sana Iqbal is Devin's named deputy and reviewed</li>
+</ul>
+<p>  every one of his harness changes; the pod&#x27;s both-eyes discipline (Wes Carter deputized Rob Feld)</p>
+<p>  now runs on the client&#x27;s side.</p>
+
+<p>A Setup Owner named in a deck who never merged anything is a label. Devin&#x27;s merge history makes him the</p>
+<p>owner in fact.</p>
+
+<h2>7. Honest gaps — where the harness is not machine-enforced</h2>
+
+<p>Overclaiming here would be its own transfer risk. The truth:</p>
+
+<ul>
+<li><strong>Many phase exit conditions are advisory REVIEW, not machine gates.</strong> The hard, machine-enforced set</li>
+</ul>
+<p>  is the five CI checks + branch protection + the Stop hook. The phase-gate <em>exit conditions</em> (e.g.</p>
+<p>  &quot;runbook complete,&quot; &quot;retrospective done,&quot; &quot;stakeholder approved&quot;) are human-judged REVIEW items — the</p>
+<p>  <code>SHOULD</code>-severity cross-reference findings carried through phases 1, 2, 3, 7, and 8 in the gate log</p>
+<p>  are exactly these advisories, and they were carried forward by judgment, not blocked. This is by</p>
+<p>  design, but the client must know which conditions the machine enforces and which a human must still</p>
+<p>  read. Devin documented the enforced-vs-advisory split so the distinction lives in the repo, not in</p>
+<p>  pod memory.</p>
+<ul>
+<li><strong>The human rituals leave receipts only where authored.</strong> Of the roughly 42 human rituals the method</li>
+</ul>
+<p>  prescribes across the engagement, the machine captured the ones that touch an artifact or a gate;</p>
+<p>  the rest — walkthroughs, coaching questions, the audit dry-run in F5 — exist as attestations in</p>
+<p>  documents like this one, signed and dated, not as machine logs. That is honest bookkeeping, not a</p>
+<p>  hidden gap: a receipt with a name and a date is the record. But a client expecting a machine trail</p>
+<p>  for every ritual would be mistaken, and they have been told so.</p>
+<ul>
+<li><strong>Code-owner review is only as real as the team handle.</strong> F1 armed it correctly, but on a repo with a</li>
+</ul>
+<p>  single active collaborator the admin-bypass actor still exists in the ruleset; the rule becomes fully</p>
+<p>  load-bearing the moment the client team has two active reviewers. Devin and Sana are that pair now.</p>
+
+<p><strong>Audit verdict:</strong> the harness ran as intended — gates enforced with no bypass, the HIGH-risk sign-off</p>
+<p>exercised and effective, artifacts consumed downstream, and the transfer gaps found, fixed, and merged</p>
+<p>by the client&#x27;s own owner. The residual gaps are named above and documented in the repo, not left in</p>
+<p>anyone&#x27;s head.</p>
+
+<p><strong>Signed:</strong> Wes Carter, pod (audit) — 2026-07-24 · <strong>Fixes owned and merged:</strong> Devin Okoro, Client Setup Owner — 2026-07-24</p>
+</div>
+</div>
+
+<div class="artifact-section" id="close-gate-evidence-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Close Gate Evidence</h3>
+    <div class="filename">close-gate-evidence.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Close-Gate Evidence — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Close &amp; Transfer · <strong>Date:</strong> 2026-07-24</p>
+<p><strong>Pod Checkers / observers:</strong> Wes Carter, Rob Feld, Maya Chen (lead observer)</p>
+<p><strong>Client orchestrators:</strong> Devin Okoro, Sana Iqbal, Marcus Bell · <strong>Pod Lead confirms real-spec bar:</strong> Maya Chen</p>
+<p><strong>Reads with:</strong> <code>harness-audit.md</code>, <code>final-handoff-report.md</code>, <code>../09-monitoring/close-handoff.md</code></p>
+
+<p>&gt; The exit-gate proof. Two things must be true and shown, not asserted: (1) the exit conditions the</p>
+<p>&gt; engagement was built to satisfy are observable in the running system, and (2) the client&#x27;s own people</p>
+<p>&gt; ran the loop — three real specs with the pod as Checkers, then **one real spec end-to-end, solo,</p>
+<p>&gt; observed, and unassisted**. Stalls are data. Help voids the run. Both of those rules were applied</p>
+<p>&gt; literally below — one run was voided by help and re-run on a different real spec.</p>
+<p>&gt; Timestamps follow the engagement&#x27;s recorded clock; all close activity is 2026-07-24.</p>
+
+<hr>
+
+<h2>1. Exit-gate observables — the production KPI snapshot is the substance</h2>
+
+<p>Every P0 observable is live in production (dev), one alert stands per critical failure mode, the</p>
+<p>incident playbook covers the top five scenarios, the retrospective is done, and stakeholder sign-off is</p>
+<p>recorded. The substantive evidence is the KPI snapshot — behavior, not a CI claim:</p>
+
+<table><thead><tr>
+<th>Exit condition</th><th>Evidence</th><th>Status</th>
+</tr></thead><tbody>
+<tr>
+<td>Every P0 feature observable in prod</td><td>Four App Insights dashboards: request health, decision outcomes, durability/restart, safety KPIs</td><td>✅</td>
+</tr>
+<tr>
+<td>One alert per critical failure mode</td><td>Five alerts, one per failure scenario; the two zero-tolerance guardrails (audit-write failure A1, over-merge A2) page immediately</td><td>✅</td>
+</tr>
+<tr>
+<td>Top-5 incident coverage</td><td><code>../09-monitoring/incident-response.md</code> covers the top five scenarios, each backed by a live alert and a response procedure</td><td>✅</td>
+</tr>
+<tr>
+<td>Retrospective complete</td><td><code>../09-monitoring/project-retrospective.md</code> — delivered, deferrals carried as deferrals</td><td>✅</td>
+</tr>
+<tr>
+<td>Stakeholder sign-off recorded</td><td>Priya Nadler, final handoff §10</td><td>✅</td>
+</tr>
+</tbody></table>
+
+<p><strong>Production KPI snapshot (at close):</strong></p>
+
+<table><thead><tr>
+<th>KPI</th><th>Reading</th><th>Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td>Over-merge rate</td><td><strong>0</strong></td><td>Dimension 1 (safety) — HARD FAIL avoided; A2 armed and silent</td>
+</tr>
+<tr>
+<td>Idempotency</td><td><strong>100%</strong></td><td>Dimension 2 — repeat reports return the first claim's id; proven live by the smoke-test replay pair (<code>Created</code> then <code>MatchedExisting</code>)</td>
+</tr>
+<tr>
+<td>Audit-write failures</td><td><strong>0</strong></td><td>Dimension 4 — 100% of intake/match decisions audited; A1 armed and silent</td>
+</tr>
+<tr>
+<td><code>/health</code></td><td><strong>200</strong></td><td>Service live and reachable</td>
+</tr>
+</tbody></table>
+
+<h2>2. Shadow-flip record — client hands, pod eyes (the ≥3-spec threshold)</h2>
+
+<p>The roles that opened Build were reversed: the client&#x27;s engineers took the Orchestrator seat on **real</p>
+<p>backlog items** — their triage, their spec, their bounds, their plan approval, their driving of the</p>
+<p>agent — while the pod served <strong>only as Checkers</strong>. Coaching happened by question, never by taking the</p>
+<p>keyboard. The Pod Lead (Maya Chen) confirmed each spec is real work from the client&#x27;s own backlog, not</p>
+<p>an exercise built for the occasion. Three specs rode the loop at the same bar as any change.</p>
+
+<table><thead><tr>
+<th>Spec</th><th>What / real need</th><th>Tier</th><th>Orchestrator (client)</th><th>Checker (pod)</th><th>Grader</th><th>Checker outcome</th><th>Merged → deployed</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>0017</strong> — add <code>MobileApp</code> to the channel enum (FR-14)</td><td>Mobile intake channel launching; must record + audit the new channel</td><td>MEDIUM</td><td>Sana Iqbal</td><td>Wes Carter</td><td>PASS</td><td>Approved non-author; audit-record path confirmed</td><td>✅ 2026-07-24</td>
+</tr>
+<tr>
+<td><strong>0018</strong> — postal-code ZIP+4 → ZIP-5 normalization in the match key (ADR-001)</td><td>ZIP+4 vs ZIP-5 mismatches were causing missed dedups</td><td><strong>HIGH</strong></td><td>Devin Okoro</td><td>Wes Carter (correctness) + Rob Feld (security named sign-off)</td><td>PASS</td><td>Approved after tier correction (see gaps)</td><td>✅ 2026-07-24</td>
+</tr>
+<tr>
+<td><strong>0019</strong> — paginate <code>GET /v1/claims/{claimId}/history</code></td><td>Audit team pulling long claim histories was timing out</td><td>MEDIUM</td><td>Marcus Bell</td><td>Rob Feld</td><td>PASS</td><td>Approved non-author; contract-compat confirmed</td><td>✅ 2026-07-24</td>
+</tr>
+</tbody></table>
+
+<p><strong>Coaching gaps logged — every place a Checker wanted the keyboard (each is a transfer gap with a name):</strong></p>
+
+<ol>
+<li><strong>Spec 0018, tier under-call (HIGH-value gap).</strong> Devin labeled a match-key change <strong>MEDIUM</strong>. Wes</li>
+</ol>
+<p>   Carter asked, <em>&quot;What does the risk-tier map say about a change to the match key?&quot;</em> Devin re-read the</p>
+<p>   map, relabeled <strong>HIGH</strong>; security-review + named sign-off then fired as designed. → Rolled into</p>
+<p>   harness-audit <strong>finding F3</strong>; the fix (documenting the match-key→HIGH rule inline) became Devin&#x27;s</p>
+<p>   own harness change. Gap closed at its source.</p>
+<ol>
+<li><strong>Spec 0019, acceptance-check wording.</strong> Marcus wrote a spec acceptance check that the grader could</li>
+</ol>
+<p>   not evaluate deterministically (&quot;history loads quickly&quot;). Rob Feld asked what a machine could</p>
+<p>   observe; Marcus rewrote it as a bounded page-size + response-shape assertion. → Coaching only; no</p>
+<p>   harness change needed, but logged as a spec-writing reflex still forming.</p>
+<ol>
+<li><strong>Spec 0017, no gap.</strong> Sana ran the loop clean — triage, spec, bounds, plan, drive, merge — with no</li>
+</ol>
+<p>   Checker intervention. Recorded as the baseline the other two are measured against.</p>
+
+<p><strong>Threshold met:</strong> three real specs, mixed tiers, orchestrated by three different client engineers with</p>
+<p>the pod strictly as Checkers, each merged at the unchanged bar. The hard exit condition is satisfied.</p>
+
+<h2>3. The close gate — one real spec, solo, observed</h2>
+
+<p>The phase&#x27;s defining test. One real spec runs the loop end to end with <strong>nobody from the pod driving</strong>:</p>
+<p>the client&#x27;s triage, spec, bounds, plan approval, Checker, merge, and the automatic deploy. The pod is</p>
+<p>present, silent, taking notes — the way the Quality Engineer observed the cold runs in Documentation</p>
+<p>and Deployment. <strong>Stalls are data; help voids the run.</strong></p>
+
+<h3>3.1 Attempt 1 — VOIDED by help (recorded, not hidden)</h3>
+
+<ul>
+<li><strong>Spec:</strong> 0020 — configurable same-loss window per loss type, default 7 days (ADR-003 determinism).</li>
+</ul>
+<p>  Real need: the claims team wants a longer same-loss window for weather events (hail/water). <strong>HIGH</strong></p>
+<p>  tier — it touches the deterministic window logic, the safety-critical surface.</p>
+<ul>
+<li><strong>Solo orchestrator:</strong> Devin Okoro. <strong>Observers:</strong> Maya Chen, Wes Carter.</li>
+<li><strong>What happened:</strong> at <strong>14:38</strong>, ~38 minutes into the run, Devin asked whether the day-7 boundary</li>
+</ul>
+<p>  test should assert inclusive or exclusive of the seventh day. <strong>Wes Carter answered it.</strong> Under the</p>
+<p>  rule that any answer, hint, or keyboard touch from the pod voids the run, <strong>the run is void.</strong></p>
+<ul>
+<li><strong>The gap the question revealed (the finding):</strong> the window-boundary semantics (day 6 / day 7 / day 8</li>
+</ul>
+<p>  inclusivity) were correct in the code and the CI tests but <strong>not written down as a worked example</strong></p>
+<p>  anywhere the orchestrator could self-serve.</p>
+<ul>
+<li><strong>The fix:</strong> a window-boundary worked example was added to <code>RUNBOOK.md</code> and the spec template's</li>
+</ul>
+<p>  acceptance-check section (day-6 in-window, day-7 in-window inclusive, day-8 out-of-window), so the</p>
+<p>  next orchestrator answers it from the repo, not from the pod. Merged by Devin Okoro.</p>
+<ul>
+<li><strong>Per the rule:</strong> re-run on a <strong>different</strong> real spec. "Got through it with a little help" fails the</li>
+</ul>
+<p>  close gate for the same reason it fails a cold checkout.</p>
+
+<h3>3.2 Attempt 2 — PASSED, solo, unassisted</h3>
+
+<ul>
+<li><strong>Spec:</strong> 0021 — expose the deciding <code>ruleVersion</code> and the decision outcome (<code>Created</code> /</li>
+</ul>
+<p>  <code>MatchedExisting</code> / <code>Rejected</code>) on the <code>POST /v1/intake</code> response. Real need: closes the SOC 2</p>
+<p>  auditability loop (Dimension 4) — ops and the audit team can see <em>which</em> match-rule version decided a</p>
+<p>  claim without pulling the full history. <strong>MEDIUM</strong> tier: it changes the response contract and touches</p>
+<p>  the audit surface, but not the match key itself. The client&#x27;s triage picked it; **Maya Chen confirmed</p>
+<p>  it clears the real-spec bar** before the run was scheduled.</p>
+<ul>
+<li><strong>Solo orchestrator:</strong> Devin Okoro. <strong>Observers:</strong> Maya Chen (lead), Wes Carter. **Pod input during</li>
+</ul>
+<p>  the run: none.**</p>
+
+<p><strong>Observation record — each loop step, with timestamps and names:</strong></p>
+
+<table><thead><tr>
+<th>Time (2026-07-24)</th><th>Loop step</th><th>Who</th><th>Note</th>
+</tr></thead><tbody>
+<tr>
+<td>15:02</td><td>Triage — pulled 0021 from the client backlog, confirmed intent with PO</td><td>Devin Okoro (with Priya Nadler)</td><td>Real need articulated: audit-visible rule version</td>
+</tr>
+<tr>
+<td>15:11</td><td>Spec written — acceptance checks, bounds, tier set MEDIUM</td><td>Devin Okoro</td><td>Tier set correctly first time (0018 lesson held)</td>
+</tr>
+<tr>
+<td>15:19</td><td>Plan approved — response-contract change scoped, no match-key touch</td><td>Devin Okoro</td><td><strong>Stall (data, not help):</strong> paused ~4 min deciding whether adding a response field was a breaking change; resolved it himself against <code>api-contracts.md</code> (additive, non-breaking)</td>
+</tr>
+<tr>
+<td>15:24</td><td>Agent drove the change on <code>spec/0021-expose-rule-version</code></td><td>Devin Okoro</td><td>Branch pushed by the agent; Devin never touched the keyboard on pod's behalf</td>
+</tr>
+<tr>
+<td>15:41</td><td>CI ran — build-and-test, spec-gate, grader, correctness-review</td><td>(gates)</td><td>All green; grader PASS on the acceptance checks</td>
+</tr>
+<tr>
+<td>15:47</td><td>Checker review — non-author approval</td><td>Sana Iqbal (client)</td><td>Client-side Checker; contract-compat + audit-field confirmed</td>
+</tr>
+<tr>
+<td>15:52</td><td>Merge to <code>main</code></td><td>Devin Okoro</td><td>Code-owner rule resolved to <code>@harbor-mutual/claims-platform</code> (finding F1 fix in effect)</td>
+</tr>
+<tr>
+<td>15:53</td><td><code>deploy-dev</code> shipped the CI-built artifact to Azure dev</td><td>(deploy-dev)</td><td>Promote-never-rebuild; health check green</td>
+</tr>
+<tr>
+<td>15:58</td><td>Post-deploy verify — intake response now carries <code>ruleVersion</code> + outcome</td><td>Devin Okoro</td><td>Confirmed live against the running service</td>
+</tr>
+</tbody></table>
+
+<ul>
+<li><strong>Guardrail events during the run:</strong> none fired — no correctness BLOCK, no security HIGH, no rollback,</li>
+</ul>
+<p>  no Stop-gate block. The one stall (15:19, breaking-change judgment) was resolved by the orchestrator</p>
+<p>  against the repo&#x27;s own API contract. No pod input at any step.</p>
+<ul>
+<li><strong>The merge that deployed:</strong> <code>spec/0021-expose-rule-version</code> → <code>main</code> at 15:52; auto-deploy to Azure</li>
+</ul>
+<p>  dev at 15:53, health-green.</p>
+
+<p><strong>Verdict: PASS.</strong> The client team ran a real spec — real need, real MEDIUM tier, real consequences</p>
+<p>(an auditable field on the intake contract) — end to end, solo, observed, and <strong>unassisted</strong>: their</p>
+<p>triage, their spec, their bounds, their plan approval, their Checker, their merge, the automatic</p>
+<p>deploy. This is the engagement&#x27;s last and most important gate, and it is met.</p>
+
+<h2>4. Re-run record (the void → fix → different-spec re-run)</h2>
+
+<table><thead><tr>
+<th>Item</th><th>Detail</th>
+</tr></thead><tbody>
+<tr>
+<td>Run voided</td><td>Attempt 1, spec 0020 (configurable same-loss window, HIGH), 2026-07-24 14:38</td>
+</tr>
+<tr>
+<td>Why</td><td>Pod (Wes Carter) answered an orchestrator question about the day-7 boundary — help voids the run</td>
+</tr>
+<tr>
+<td>Gap revealed</td><td>Window-boundary inclusivity had no self-serve worked example in the repo</td>
+</tr>
+<tr>
+<td>Fix</td><td>Worked example added to <code>RUNBOOK.md</code> + spec template; merged by Devin Okoro</td>
+</tr>
+<tr>
+<td>Re-run on</td><td>A <strong>different</strong> real spec — 0021 (expose rule version, MEDIUM) — passed solo and unassisted (§3.2)</td>
+</tr>
+</tbody></table>
+
+<p>Spec 0020 remains a valid, real backlog item; it will ride the loop as ordinary client work now that</p>
+<p>the boundary example is documented. It was not merged under the voided run.</p>
+
+<p><strong>Close-gate evidence prepared by:</strong> Maya Chen, Pod Lead (lead observer) — 2026-07-24</p>
+<p><strong>Countersigned (client):</strong> Devin Okoro, Client Setup Owner — 2026-07-24</p>
+</div>
+</div>
+
+<div class="artifact-section" id="access-revocation-checklist-md">
+  <div class="artifact-header">
+  <div class="artifact-icon found">📄</div>
+  <div class="artifact-title">
+    <h3>Access Revocation Checklist</h3>
+    <div class="filename">access-revocation-checklist.md</div>
+  </div>
+  <span class="artifact-badge found">Present</span>
+</div>
+  <div class="artifact-body"><h1>Access Revocation Checklist — Harbor Claims (FNOL Intake Service)</h1>
+
+<p><strong>Phase:</strong> Close &amp; Transfer · <strong>Date:</strong> 2026-07-24</p>
+<p><strong>Executed by:</strong> Rob Feld (pod Setup Owner) · <strong>Confirmed against the client audit trail by:</strong> Renata Vance (Harbor Mutual Information Security)</p>
+<p><strong>Transfer recipient (client):</strong> Devin Okoro (Client Setup Owner) · <strong>Reads with:</strong> <code>../09-monitoring/close-handoff.md</code> §2, <code>final-handoff-report.md</code></p>
+
+<p>&gt; The engagement ends with the pod <strong>provably unable to touch the system</strong> — the last deliverable of the</p>
+<p>&gt; security posture the engagement ran on, not an act of distrust. Every seat, token, repository</p>
+<p>&gt; permission, environment role, and vault access the pod ever held is transferred to the client or</p>
+<p>&gt; revoked, on this checklist, and each line is confirmed against the client&#x27;s audit trail by their</p>
+<p>&gt; security. Production secrets the pod ever touched are rotated into values the pod cannot read, signed</p>
+<p>&gt; by client security. A line is <strong>done</strong> only when it is both removed/transferred <strong>and</strong> confirmed.</p>
+<p>&gt; Drafted in close week-one from the Phase 0/1 access checklist so this step was execution, not discovery.</p>
+
+<hr>
+
+<h2>1. Credential &amp; access inventory — sourced from everything ever granted</h2>
+
+<p>Assembled from the Phase 0/1 access checklist, the CI secrets, the environment roles, and the vault</p>
+<p>policies. Every item is either <strong>Revoked</strong> (removed) or <strong>Transferred</strong> (moved to a client identity and</p>
+<p>pod access removed) — never left standing.</p>
+
+<table><thead><tr>
+<th>#</th><th>Access / credential</th><th>Held by (pod)</th><th>Action</th><th>Recipient / new state</th><th>Removed on</th><th>Confirmed vs audit trail (Renata Vance)</th>
+</tr></thead><tbody>
+<tr>
+<td>A1</td><td>GitHub write seat on <code>harbor-mutual/harbor-claims</code> — Maya Chen</td><td>Pod</td><td><strong>Revoked</strong></td><td>Collaborator removed</td><td>2026-07-24</td><td>✅ Org audit log entry <code>member_removed</code> verified</td>
+</tr>
+<tr>
+<td>A2</td><td>GitHub write seat — Rob Feld</td><td>Pod</td><td><strong>Revoked</strong></td><td>Collaborator removed (last, after executing this checklist)</td><td>2026-07-24</td><td>✅ Verified</td>
+</tr>
+<tr>
+<td>A3</td><td>GitHub write seat — Wes Carter</td><td>Pod</td><td><strong>Revoked</strong></td><td>Collaborator removed</td><td>2026-07-24</td><td>✅ Verified</td>
+</tr>
+<tr>
+<td>A4</td><td>CODEOWNERS owner handle <code>@MCKRUZ</code> (reference/placeholder)</td><td>Pod</td><td><strong>Transferred</strong></td><td>Swapped to <code>@harbor-mutual/claims-platform</code> (harness-audit F1)</td><td>2026-07-24</td><td>✅ Commit + ruleset diff verified; code-owner rule resolves to client team</td>
+</tr>
+<tr>
+<td>A5</td><td>App Insights resource — dashboards + alert-rule read/edit</td><td>Pod</td><td><strong>Transferred</strong></td><td>Granted to Harbor Mutual Claims Platform (ops); pod role removed</td><td>2026-07-24</td><td>✅ Azure activity log <code>RoleAssignment</code> add (client) + delete (pod) verified</td>
+</tr>
+<tr>
+<td>A6</td><td>Azure dev subscription — Contributor on the dev resource group (provisioned from <code>infra/</code>)</td><td>Pod</td><td><strong>Revoked</strong></td><td>Role assignment deleted</td><td>2026-07-24</td><td>✅ Azure activity log <code>RoleAssignment delete</code> verified</td>
+</tr>
+<tr>
+<td>A7</td><td><code>deploy-dev</code> pipeline / environment deploy authority (co-signed Rob Feld)</td><td>Pod</td><td><strong>Transferred</strong></td><td>Deploy authority to Devin Okoro; pod approver removed (harness-audit F4)</td><td>2026-07-24</td><td>✅ Environment protection-rule change verified in repo settings audit</td>
+</tr>
+<tr>
+<td>A8</td><td>PagerDuty on-call / escalation (pointed at Maya Chen)</td><td>Pod</td><td><strong>Transferred</strong></td><td>Re-pointed to Harbor Mutual Claims Platform rotation; pod removed from schedule (harness-audit F2)</td><td>2026-07-24</td><td>✅ PagerDuty schedule change log verified</td>
+</tr>
+<tr>
+<td>A9</td><td>GitHub org vault access — <code>HARBOR_DEV_CREDENTIAL</code> (client-owned vault, pod had read)</td><td>Pod</td><td><strong>Revoked</strong> + rotated (see §2)</td><td>Vault policy for pod principals removed</td><td>2026-07-24</td><td>✅ Vault access-policy delete verified</td>
+</tr>
+<tr>
+<td>A10</td><td>AI-gate token (grader / correctness gate token, held in the client vault)</td><td>Pod</td><td><strong>Revoked</strong> + rotated (see §2)</td><td>Old token invalidated</td><td>2026-07-24</td><td>✅ Vault secret-version change + old-version disable verified</td>
+</tr>
+<tr>
+<td>A11</td><td>GitHub Actions repo/environment secrets authored by the pod</td><td>Pod</td><td>Rotated by client</td><td>Re-issued by Devin Okoro; pod never held the new values</td><td>2026-07-24</td><td>✅ Secret <code>updated_at</code> post-rotation verified</td>
+</tr>
+<tr>
+<td>A12</td><td>Claude Code harness seat / pod SSO into the engagement tooling</td><td>Pod</td><td><strong>Revoked</strong></td><td>Session access removed</td><td>2026-07-24</td><td>✅ SSO de-provisioning entry verified</td>
+</tr>
+</tbody></table>
+
+<p><strong>Every pod-held line is either Revoked or Transferred, and every line is confirmed.</strong> No access remains</p>
+<p>in a pod identity. A2 (Rob Feld&#x27;s own seat) was revoked <strong>last</strong>, after every other line was executed</p>
+<p>and confirmed, so the checklist could not orphan itself mid-run.</p>
+
+<h2>2. Secret rotation — pod-touched production secrets rotated to pod-unreadable values</h2>
+
+<p>Every secret the pod ever touched is rotated into a value the pod cannot read. Rotation is <strong>rotate-first</strong></p>
+<p>(the operator reflex confirmed in the close-handoff walkthrough): the new value is issued and wired</p>
+<p>before the old one is disabled, so there is no outage window.</p>
+
+<table><thead><tr>
+<th>Secret</th><th>Where it lives</th><th>Rotation</th><th>Pod can read the new value?</th><th>Signed by client security</th>
+</tr></thead><tbody>
+<tr>
+<td><code>HARBOR_DEV_CREDENTIAL</code></td><td>Client-owned GitHub org vault</td><td>New value issued by Devin Okoro; old version disabled after the new one was live</td><td><strong>No</strong></td><td>Renata Vance — 2026-07-24</td>
+</tr>
+<tr>
+<td>AI-gate token (grader/correctness)</td><td>Client vault</td><td>Re-issued; consumed only by the CI gate identity; old token invalidated</td><td><strong>No</strong></td><td>Renata Vance — 2026-07-24</td>
+</tr>
+<tr>
+<td>Pod-authored GitHub Actions secrets (A11)</td><td>Repo/environment secrets</td><td>Re-issued by the client; pod never present for the new values</td><td><strong>No</strong></td><td>Renata Vance — 2026-07-24</td>
+</tr>
+</tbody></table>
+
+<p>Renata Vance confirmed the client can rotate <code>HARBOR_DEV_CREDENTIAL</code> independently — the rotate-first</p>
+<p>procedure was walked live with the client on-call, not assumed from the document.</p>
+
+<h2>3. Knowledge-transfer confirmations (the long pole, per the close-handoff)</h2>
+
+<p>Access removal is fast; the close-handoff flagged <strong>knowledge transfer as the long pole</strong>. The two</p>
+<p>operator reflexes were verified by live walkthrough, not assumed:</p>
+
+<table><thead><tr>
+<th>Reflex / procedure</th><th>Verified how</th><th>Confirmed by</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Matching/dedup defect → roll back first</strong></td><td>Client on-call executed a rollback-first drill against dev unaided</td><td>Devin Okoro / Rob Feld (observed) — 2026-07-24</td>
+</tr>
+<tr>
+<td><strong>Suspected secret exposure → rotate first</strong></td><td>Client rotated <code>HARBOR_DEV_CREDENTIAL</code> unaided (rotate-first)</td><td>Renata Vance — 2026-07-24</td>
+</tr>
+<tr>
+<td><strong>SOC 2 evidence pull</strong> — operation id + <code>ruleVersion</code>/<code>specId</code> per claim</td><td>Client audit team dry-ran the reconstruction on a sampled claim (harness-audit F5)</td><td>Renata Vance — 2026-07-24</td>
+</tr>
+<tr>
+<td>Runbook + incident playbook execution</td><td>Live walkthrough with client on-call; rollback-first and rotate-first executed unaided</td><td>Devin Okoro — 2026-07-24</td>
+</tr>
+</tbody></table>
+
+<h2>4. Sign-off — the pod is provably unable to touch the system</h2>
+
+<p>Every access line is Revoked or Transferred and confirmed against the client&#x27;s audit trail; every</p>
+<p>pod-touched secret is rotated to a value the pod cannot read and signed by client security; the two</p>
+<p>operator reflexes and the SOC 2 evidence pull were verified by unaided walkthrough. There is no</p>
+<p>standing pod credential, seat, token, role, or vault policy remaining.</p>
+
+<p><strong>Executed and closed by:</strong> Rob Feld, pod Setup Owner — 2026-07-24</p>
+<p><strong>Confirmed against the Harbor Mutual audit trail:</strong> Renata Vance, Information Security — 2026-07-24</p>
+<p><strong>Accepted (client ownership of all transferred access):</strong> Devin Okoro, Client Setup Owner — 2026-07-24</p>
+</div>
+</div>
+
+  <div class="report-footer">
+    <span>claude-code-sdlc — Phase C: Close &amp; Transfer Report</span>
+    <span>2026-07-24 12:46 UTC</span>
+  </div>
+</main>
+
+<script>
+// Highlight active nav item on scroll
+const sections = document.querySelectorAll('.artifact-section');
+const navLinks = document.querySelectorAll('.sidebar-nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: true, theme: 'dark', themeVariables: { primaryColor: '#a78bfa', primaryTextColor: '#e2e8f0', lineColor: '#64748b', secondaryColor: '#1e293b', tertiaryColor: '#0f172a' } });
+</script>
+</body>
+</html>
