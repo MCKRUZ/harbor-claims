@@ -3,8 +3,8 @@ profile_id: harbor-mutual
 project_name: Harbor Claims
 created_at: '2026-07-23T22:12:53.009249+00:00'
 project_type: service
-current_phase: build
-phase_name: build
+current_phase: '7'
+phase_name: documentation
 phases:
   '0':
     name: discovery
@@ -81,16 +81,21 @@ phases:
       risk-tier-map.md: sha256:f239ac70f497f9b9
   build:
     name: build
-    status: active
+    status: completed
     entered_at: '2026-07-24T12:11:16.721758+00:00'
-    completed_at: null
-    gate_results: {}
+    completed_at: '2026-07-24T12:15:38.667800+00:00'
+    gate_results: &id005
+      passed: 2
+      failed: 0
+      manual: 6
+      signed_off_by: Maya Chen
     artifacts: []
-    artifact_checksums: {}
+    artifact_checksums:
+      phase7-handoff.md: sha256:45834ae19cbfc120
   '7':
     name: documentation
-    status: pending
-    entered_at: null
+    status: active
+    entered_at: '2026-07-24T12:15:38.667800+00:00'
     completed_at: null
     gate_results: {}
     artifacts: []
@@ -136,3 +141,7 @@ history:
   to: build
   at: '2026-07-24T12:11:16.721758+00:00'
   gate_results: *id004
+- from: build
+  to: '7'
+  at: '2026-07-24T12:15:38.667800+00:00'
+  gate_results: *id005
